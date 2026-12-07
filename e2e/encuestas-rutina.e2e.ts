@@ -95,3 +95,26 @@ test('si sube la rutina y luego contesta que «No», ni el texto ni el archivo e
   // El archivo no llega al entrenador: queda como subida sin enviar (la limpieza automática la borra a los 30 días)
   expect(fake.rows('archivos_cliente').map(f => [f.nombre, f.estado, f.response_id ?? null])).toEqual([['Vieja.pdf', 'verificado', null]])
 })
+
+test('si la pregunta se esconde y vuelve a verse con una subida a medias, no se puede enviar hasta que termine y el archivo va', async ({ page, fake }) => {
+  sembrar(fake)
+  // La subida tarda, como con una foto grande y mala cobertura
+  await page.route(url => url.pathname.includes('/storage/v1/object/cuestionario-archivos/'), async route => { await new Promise(r => setTimeout(r, 6000)); await route.fallback() })
+  await entrar(page)
+  await rellenarObligatorias(page)
+  await entrenaAhora(page, 'Sí')
+  await rutina(page).getByLabel('Elegir archivos').setInputFiles(archivo('Lenta.pdf'))
+  await expect(rutina(page).getByRole('status')).toBeVisible()
+  await entrenaAhora(page, 'No')
+  await entrenaAhora(page, 'Sí')
+
+  await expect(rutina(page).getByText('Terminando de subir lo que elegiste antes…')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Espera a que terminen las subidas…' })).toBeDisabled()
+  await expect(rutina(page).getByRole('button', { name: 'Añadir archivos' })).toBeDisabled()
+
+  await expect(rutina(page).getByText('Lenta.pdf')).toBeVisible()
+  await expect(rutina(page).getByText('Terminando de subir lo que elegiste antes…')).toHaveCount(0)
+  await enviar(page)
+  const r = fake.rows('survey_responses')[0].answers as Record<string, { nombre: string }[]>
+  expect(r.rutina_archivos.map(a => a.nombre)).toEqual(['Lenta.pdf'])
+})
