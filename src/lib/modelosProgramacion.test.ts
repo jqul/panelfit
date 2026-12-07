@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { MODELO_PROGRAMACION_INICIAL } from './modelosEncuesta'
 import { DATOS_DEL_REGISTRO, MODELOS_PROGRAMACION, NUCLEO_PROGRAMACION, TODOS_LOS_MODELOS, nombreCorto } from './modelosProgramacion'
 import { CUESTIONARIO_POR_DEFECTO, OPCIONES_CUESTIONARIO } from './opcionesCuestionario'
-import { TIPO, conOpciones, faltan } from './cuestionarios'
+import { TIPO, conOpciones, faltan, visibles } from './cuestionarios'
 
 describe('cuestionarios de programación del cliente', () => {
   it('están en el editor de encuestas, con nombre único y distinto del modelo del enlace público', () => {
@@ -57,9 +57,45 @@ describe('cuestionarios de programación del cliente', () => {
     }
   })
 
-  it('cubre lo mínimo para plantear macros orientativas y no se pasa de largo con lo obligatorio', () => {
-    const ids = NUCLEO_PROGRAMACION.map(p => p.id)
-    for (const id of ['cambio_peso', 'comidas', 'control_comida', 'dieta_tipo', 'alergias', 'cocina', 'macros', 'pasos', 'trabajo', 'sueno']) expect(ids, id).toContain(id)
+  it('la comida en detalle (y las macros) solo se pregunta en composición corporal; el resto solo hacia dónde va el peso', () => {
+    const DE_COMIDA = ['peso_objetivo', 'comidas', 'control_comida', 'dieta_tipo', 'alergias', 'cocina', 'macros', 'comida_cuidado']
+    for (const m of MODELOS_PROGRAMACION) {
+      const ids = m.questions.map(p => p.id)
+      expect(ids, m.id).toContain('cambio_peso')
+      for (const id of DE_COMIDA) expect(ids.includes(id), `${m.id} ${id}`).toBe(m.id === 'programacion-composicion')
+    }
+    // Lo de la relación con la comida es opcional y de texto: no obliga a explicar nada
+    const cuidado = MODELOS_PROGRAMACION.find(m => m.id === 'programacion-composicion')!.questions.find(p => p.id === 'comida_cuidado')!
+    expect(cuidado).toMatchObject({ type: 'text', required: false })
+  })
+
+  it('«Tu rutina actual»: con «Sí» se pide describirla y subirla; con «No», cuándo fue la última vez; sin contestar, ninguna de las tres', () => {
+    for (const m of MODELOS_PROGRAMACION) {
+      const rutina = (r: Record<string, unknown>) => visibles(m.questions, r).map(p => p.id).filter(id => ['rutina_actual', 'rutina_archivos', 'ultima_vez'].includes(id))
+      expect(rutina({ entrena_ahora: true }), m.id).toEqual(['rutina_actual', 'rutina_archivos'])
+      expect(rutina({ entrena_ahora: false }), m.id).toEqual(['ultima_vez'])
+      expect(rutina({}), m.id).toEqual([])
+    }
+  })
+
+  it('los archivos («Tu rutina actual» y «Programas anteriores») van en todos los enfoques y nunca son obligatorios', () => {
+    for (const m of MODELOS_PROGRAMACION) {
+      const archivos = m.questions.filter(p => p.type === 'archivos')
+      expect(archivos.map(p => p.id), m.id).toEqual(['rutina_archivos', 'programas_anteriores'])
+      expect(archivos.some(p => p.required), m.id).toBe(false)
+    }
+  })
+
+  it('el general es el núcleo y se queda en 24 a 26 preguntas a la vista, según si entrena ahora', () => {
+    const general = MODELOS_PROGRAMACION.find(m => m.id === 'programacion-general')!
+    expect(general.questions).toEqual(NUCLEO_PROGRAMACION)
+    const aLaVista = (r: Record<string, unknown>) => visibles(general.questions, r).length
+    expect([aLaVista({}), aLaVista({ entrena_ahora: false }), aLaVista({ entrena_ahora: true })]).toEqual([24, 25, 26])
+    // Lo que se quitó no vuelve en ningún enfoque
+    for (const m of MODELOS_PROGRAMACION) for (const id of ['horario', 'trabajo', 'motivacion', 'apoyo', 'rechaza']) expect(m.questions.map(p => p.id), `${m.id} ${id}`).not.toContain(id)
+  })
+
+  it('no se pasa de largo con lo obligatorio', () => {
     // Tope de obligatorias por modelo: 11 (eran 10; la franja de días son DOS obligatorias, mínimo y máximo, en vez de una; el enfoque de rehabilitación añade las suyas)
     for (const m of MODELOS_PROGRAMACION) expect(m.questions.filter(p => p.required).length, m.id).toBeLessThanOrEqual(11)
   })
@@ -67,7 +103,7 @@ describe('cuestionarios de programación del cliente', () => {
   it('no repite lo que recoge el registro (género, nacimiento, altura y peso)', () => {
     for (const m of MODELOS_PROGRAMACION) for (const id of DATOS_DEL_REGISTRO) expect(m.questions.map(p => p.id), `${m.id} ${id}`).not.toContain(id)
     // «peso_objetivo» es otra cosa: lo que quiere llegar a pesar
-    expect(NUCLEO_PROGRAMACION.map(p => p.id)).toContain('peso_objetivo')
+    expect(MODELOS_PROGRAMACION.find(m => m.id === 'programacion-composicion')!.questions.map(p => p.id)).toContain('peso_objetivo')
   })
 
   it('el de rehabilitación exige saber si puede entrenar y de qué zona', () => {

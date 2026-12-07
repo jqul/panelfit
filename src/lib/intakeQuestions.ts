@@ -54,7 +54,7 @@ export interface IntakeFreeQuestion {
 export const INTAKE_FREE_QUESTIONS: IntakeFreeQuestion[] = [
   { key: 'lesiones', label: 'Lesiones o condiciones médicas relevantes' },
   { key: 'objetivos', label: 'Objetivo principal con el entrenamiento' },
-  { key: 'disponibilidad', label: '¿Qué días y horas prefieres entrenar?' },
+  // Los días y horas NO se preguntan aquí: el cuestionario de programación los pide como franja (mínimo y máximo) y días concretos. Las fichas ya guardadas conservan su respuesta.
   // Opcional: ayuda al entrenador a ajustar la carga desde la primera semana. Las marcas y las horas de sueño NO se preguntan aquí: ya las recoge, mejor planteadas (el sueño como
   // número en horas, las marcas por enfoque), el cuestionario de programación que recibe el cliente justo después. Las fichas ya guardadas con esas respuestas no se tocan.
   { key: 'experiencia', label: '¿Cuánto tiempo llevas entrenando y cómo?', soloSiRespondida: true },
