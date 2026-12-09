@@ -165,7 +165,7 @@ describe('el tipo «archivos» en el motor de cuestionarios', () => {
     expect(html).toContain('&lt;b&gt;rutina&lt;/b&gt;.pdf')
     expect(html).not.toContain('<b>rutina</b>')
   })
-  it('ningún modelo de programación usa todavía preguntas de archivos (el rediseño de los cuestionarios es el Bloque 3)', () => {
-    for (const m of TODOS_LOS_MODELOS) expect(m.questions.some(p => p.type === 'archivos'), m.id).toBe(false)
+  it('piden archivos los cuestionarios de programación del cliente (que tiene cuenta), y nunca el del enlace público', () => {
+    for (const m of TODOS_LOS_MODELOS) expect(m.questions.some(p => p.type === 'archivos'), m.id).toBe(m.id !== MODELO_PROGRAMACION_INICIAL.id)
   })
 })

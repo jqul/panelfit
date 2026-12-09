@@ -7,7 +7,7 @@ describe('respuestasDeAdmision', () => {
   it('las preguntas de siempre se guardan aunque estén en blanco, como «Sin responder»', () => {
     const r = respuestasDeAdmision({}, {})
     expect(r.filter(x => x.respuesta === 'Sin responder').map(x => x.pregunta)).toEqual([
-      ...PARQ_QUESTIONS, etiqueta('lesiones'), etiqueta('objetivos'), etiqueta('disponibilidad'),
+      ...PARQ_QUESTIONS, etiqueta('lesiones'), etiqueta('objetivos'),
     ])
   })
 
@@ -22,10 +22,10 @@ describe('respuestasDeAdmision', () => {
     expect(r.slice(-1)).toEqual([{ pregunta: etiqueta('experiencia'), respuesta: '2 años con pesas' }])
   })
 
-  it('el registro ya no pregunta por las marcas ni por las horas de sueño (las recoge el cuestionario de programación), aunque llegaran en las respuestas', () => {
-    expect(INTAKE_FREE_QUESTIONS.map(q => q.key)).toEqual(['lesiones', 'objetivos', 'disponibilidad', 'experiencia'])
-    const preguntas = respuestasDeAdmision({}, { experiencia: 'x', marcas: 'Sentadilla 100 kg', sueno: '6' }).map(x => x.pregunta)
-    expect(preguntas.some(p => /Marcas o pesos actuales|Cuántas horas duermes/.test(p))).toBe(false)
+  it('el registro ya no pregunta por los días y horas, las marcas ni las horas de sueño (los recoge el cuestionario de programación), aunque llegaran en las respuestas', () => {
+    expect(INTAKE_FREE_QUESTIONS.map(q => q.key)).toEqual(['lesiones', 'objetivos', 'experiencia'])
+    const preguntas = respuestasDeAdmision({}, { experiencia: 'x', disponibilidad: 'Tardes', marcas: 'Sentadilla 100 kg', sueno: '6' }).map(x => x.pregunta)
+    expect(preguntas.some(p => /días y horas|Marcas o pesos actuales|Cuántas horas duermes/.test(p))).toBe(false)
   })
 
   it('un «No» a una pregunta de salud no se confunde con no contestada (null)', () => {

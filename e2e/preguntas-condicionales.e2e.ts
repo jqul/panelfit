@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { test, expect as expectBase } from './support/test'
 import { seedWorld, ids, TOKEN, CLIENT_LOGIN } from './support/seed'
 import type { FakeSupabase } from './support/fakeSupabase'
-import type { Pregunta } from '../src/lib/cuestionarios'
+import { visibles, type Pregunta } from '../src/lib/cuestionarios'
 import { MODELOS_PROGRAMACION } from '../src/lib/modelosProgramacion'
 
 // «¿Tienes ahora alguna molestia o dolor…?» (Sí/No): con «No» no se enseña nada más; con «Sí» se abre el seguimiento (dónde, desde cuándo, qué la empeora y qué movimientos evitas);
@@ -102,12 +102,12 @@ test('las preguntas se numeran seguidas: sin el seguimiento no queda un hueco, c
   await expect(grupo(page, /molestia o dolor/i)).toBeVisible()
   const numeros = async () => (await page.locator('[id^="preg-"] > p').allTextContents()).map(t => Number(t.match(/^(\d+)\./)?.[1]))
   const sinSeguimiento = await numeros()
-  expect(sinSeguimiento).toHaveLength(modelo.questions.length - 1)
+  expect(sinSeguimiento).toHaveLength(visibles(modelo.questions, {}).length)
   expect(sinSeguimiento).toEqual(sinSeguimiento.map((_, i) => i + 1))
   await molestias(page, 'Sí')
   await expect(seguimiento(page)).toBeVisible()
   const conSeguimiento = await numeros()
-  expect(conSeguimiento).toHaveLength(modelo.questions.length)
+  expect(conSeguimiento).toHaveLength(visibles(modelo.questions, { molestias: true }).length)
   expect(conSeguimiento).toEqual(conSeguimiento.map((_, i) => i + 1))
 })
 

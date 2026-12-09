@@ -1,6 +1,6 @@
 # Archivos en los cuestionarios (Bloque 2, 2026-11-25)
 
-Un cliente puede **subir archivos como respuesta a una pregunta** de un cuestionario: su rutina actual o programas anteriores (PDF, captura, Excel…). Este documento recoge los requisitos cerrados, la arquitectura, el modelo de amenazas, la retención y el plan de pruebas. La pregunta de tipo `archivos` ya está disponible en el editor de encuestas; **rediseñar los dos cuestionarios para usarla es el Bloque 3** y no se hace aquí.
+Un cliente puede **subir archivos como respuesta a una pregunta** de un cuestionario: su rutina actual o programas anteriores (PDF, captura, Excel…). Este documento recoge los requisitos cerrados, la arquitectura, el modelo de amenazas, la retención y el plan de pruebas. La pregunta de tipo `archivos` está disponible en el editor de encuestas y la usan los cuatro modelos de programación del cliente («Tu rutina actual» y «Programas anteriores», Bloque 3). El formulario público (anónimo) no las admite.
 
 ## 1. Requisitos (cerrados con el usuario)
 

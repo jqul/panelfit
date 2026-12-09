@@ -9,6 +9,10 @@ import { archivosPendientes, descartarArchivo, subirArchivo, type Fase } from '.
 
 const FASES: Record<Fase, string> = { preparando: 'Preparando…', subiendo: 'Subiendo…', comprobando: 'Comprobando…' }
 
+// Una pregunta que se esconde («¿sigues una rutina?» de Sí a No) se desmonta con sus subidas a medias. Se apuntan aquí para que, si vuelve a verse antes de que terminen, no
+// parezca que no hay nada ni se pueda enviar el cuestionario sin ellas.
+const enMarcha = new Map<string, Promise<unknown>>()
+
 function Icono({ nombre }: { nombre: string }) {
   const ext = extensionDe(nombre)
   const cls = 'w-5 h-5 text-muted flex-shrink-0'
@@ -35,7 +39,15 @@ export default function ArchivosPregunta({ pregunta, valor, templateId, onChange
   // El padre no puede enviar mientras haya subidas en marcha; se le avisa por una referencia para no depender de que su función sea siempre la misma
   const avisarOcupado = useRef(onOcupado)
   avisarOcupado.current = onOcupado
-  useEffect(() => { avisarOcupado.current(subiendo.length > 0 || quitando.length > 0) }, [subiendo.length, quitando.length])
+  const clavePregunta = `${templateId}|${pregunta.id}`
+  const [terminando, setTerminando] = useState(() => enMarcha.has(clavePregunta))
+  useEffect(() => {
+    const anterior = enMarcha.get(clavePregunta)
+    if (terminando && anterior) anterior.finally(() => { if (montado.current) setTerminando(false) })
+    else if (terminando) setTerminando(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clavePregunta])
+  useEffect(() => { avisarOcupado.current(terminando || subiendo.length > 0 || quitando.length > 0) }, [terminando, subiendo.length, quitando.length])
   useEffect(() => () => avisarOcupado.current(false), [])
 
   // Lo que el servidor sabe que ya subió a esta pregunta es lo que vale (también si lo subió desde otro dispositivo o el borrador guardado ya no existe)
@@ -46,9 +58,16 @@ export default function ArchivosPregunta({ pregunta, valor, templateId, onChange
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateId, pregunta.id])
 
-  const hueco = quedan(actuales.current.length + subiendo.length)
+  const hueco = terminando ? 0 : quedan(actuales.current.length + subiendo.length)
 
-  const anadir = async (lista: FileList | null) => {
+  const anadir = (lista: FileList | null) => {
+    // Se mira antes de empezar: al vaciar el campo, la lista del navegador se queda sin archivos
+    if (!lista?.length) return
+    const tarea: Promise<void> = subir(lista).finally(() => { if (enMarcha.get(clavePregunta) === tarea) enMarcha.delete(clavePregunta) })
+    enMarcha.set(clavePregunta, tarea)
+  }
+
+  const subir = async (lista: FileList | null) => {
     const elegidos = lista ? [...lista] : []
     if (input.current) input.current.value = '' // así se puede volver a elegir el mismo archivo
     if (!elegidos.length) return
@@ -100,6 +119,8 @@ export default function ArchivosPregunta({ pregunta, valor, templateId, onChange
           ))}
         </ul>
       )}
+
+      {terminando && <p role="status" className="text-xs text-muted">Terminando de subir lo que elegiste antes…</p>}
 
       {errores.map(e => (
         <div key={e.clave} role="alert" className="flex items-start gap-2 text-xs text-warn font-medium">
