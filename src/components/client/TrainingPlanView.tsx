@@ -1,6 +1,6 @@
 import { useState, lazy, Suspense } from 'react'
 import { resumenSeries } from '../../lib/backoff'
-import { ChevronDown, ChevronUp, Play, Dumbbell, Info, Flame, X, Calculator } from 'lucide-react'
+import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Play, Dumbbell, Info, Flame, X, Calculator } from 'lucide-react'
 import { TrainingPlan, TrainingLogs } from '../../types'
 import { usePrefetchActiveWorkout } from './ActiveWorkoutLazy'
 import { useSesionEnCurso } from './SesionEnCurso'
@@ -8,7 +8,7 @@ import { VideoModal } from './VideoModal'
 import { CalculadoraDiscos } from './CalculadoraDiscos'
 import { DEFAULT_SERIES_TYPES, type SeriesTypeDef } from '../trainer/training-plan-editor/seriesTypesData'
 import { getEffectiveWeekIdx } from '../../lib/planWeek'
-import { fechaSesion } from '../../lib/fechasPlan'
+import { fechaSesion, lunesDeSemana, sumarDias } from '../../lib/fechasPlan'
 import { Modal } from '../shared/Modal'
 import { VueltaCalma } from './active-workout/VueltaCalma'
 
@@ -23,6 +23,8 @@ interface Props {
   view?: 'semana' | 'calendario'
   onViewChange?: (v: 'semana' | 'calendario') => void
 }
+
+const diaCorto = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 
 function getYTId(url: string) {
   const m = url?.match(/(?:youtu\.be\/|v=|embed\/)([a-zA-Z0-9_-]{11})/)
@@ -69,8 +71,16 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
 
   const allSeriesTypes = seriesTypes?.length ? seriesTypes : DEFAULT_SERIES_TYPES
 
-  const weekIdx = getEffectiveWeekIdx(plan, logs)
+  // Si el entrenador lo permite (plan.verOtrasSemanas), se puede hojear el resto de semanas del plan. Solo se entrena la
+  // actual: empezar una futura dejaría los registros en una semana que aún no ha llegado.
+  const actual = getEffectiveWeekIdx(plan, logs)
+  const [elegida, setElegida] = useState<number | null>(null)
+  const numSemanas = plan.weeks?.length ?? 0
+  const puedeHojear = !!plan.verOtrasSemanas && numSemanas > 1
+  const weekIdx = puedeHojear && elegida !== null && elegida < numSemanas ? elegida : actual
   const currentWeek = plan.weeks?.[weekIdx]
+  const otraSemana = weekIdx !== actual
+  const lunes = lunesDeSemana(plan, weekIdx)
 
   if (!currentWeek) return (
     <div className="p-8 text-center text-muted">
@@ -88,11 +98,11 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
         <CalculadoraDiscos pesoObjetivo={calcWeight} onClose={() => setCalcWeight(null)} />
       )}
 
-      {/* Esta semana / Calendario: dónde toca entrenar y dónde se ha entrenado */}
+      {/* Rutina / Calendario: dónde toca entrenar y dónde se ha entrenado */}
       {onViewChange && (
         <div className="px-4 pt-4">
           <div className="grid grid-cols-2 gap-1 p-1 bg-bg-alt rounded-xl" role="tablist" aria-label="Vista de entreno">
-            {([{ id: 'semana', label: 'Esta semana' }, { id: 'calendario', label: 'Calendario' }] as const).map(v => (
+            {([{ id: 'semana', label: puedeHojear ? 'Rutina' : 'Esta semana' }, { id: 'calendario', label: 'Calendario' }] as const).map(v => (
               <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => onViewChange(v.id)}
                 className={`py-2 rounded-lg text-sm font-semibold transition-all ${view === v.id ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
                 {v.label}
@@ -107,9 +117,31 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
       ) : (
       <>
       <div className="px-4 pt-5 pb-3">
-        <p className="text-[11px] uppercase tracking-widest text-muted font-bold">Semana actual</p>
-        <h2 className="font-serif font-bold text-xl mt-0.5">{currentWeek.label}</h2>
-        {currentWeek.rpe && <p className="text-xs text-muted mt-0.5">Intensidad objetivo: {currentWeek.rpe}</p>}
+        <div className="flex items-center gap-2">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] uppercase tracking-widest text-muted font-bold">
+              {weekIdx === actual ? 'Semana actual' : weekIdx < actual ? 'Semana pasada' : weekIdx === actual + 1 ? 'Próxima semana' : 'Más adelante'}
+              {puedeHojear && ` · ${weekIdx + 1} de ${numSemanas}`}
+            </p>
+            <h2 className="font-serif font-bold text-xl mt-0.5">{currentWeek.label}</h2>
+            {puedeHojear && lunes && <p className="text-xs text-muted mt-0.5">Del {diaCorto(lunes)} al {diaCorto(sumarDias(lunes, 6))}</p>}
+            {currentWeek.rpe && <p className="text-xs text-muted mt-0.5">Intensidad objetivo: {currentWeek.rpe}</p>}
+          </div>
+          {puedeHojear && (
+            <div className="flex gap-1 flex-shrink-0">
+              <button type="button" aria-label="Semana anterior" disabled={weekIdx === 0} onClick={() => setElegida(weekIdx - 1)}
+                className="p-2.5 rounded-xl border border-border bg-card text-ink disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
+              <button type="button" aria-label="Semana siguiente" disabled={weekIdx === numSemanas - 1} onClick={() => setElegida(weekIdx + 1)}
+                className="p-2.5 rounded-xl border border-border bg-card text-ink disabled:opacity-30"><ChevronRight className="w-4 h-4" /></button>
+            </div>
+          )}
+        </div>
+        {otraSemana && (
+          <div className="mt-2 px-3 py-2 bg-bg-alt rounded-xl text-xs text-muted">
+            <p>{weekIdx > actual ? 'Vista previa: tu entrenador puede ajustarla antes de que llegue.' : 'Solo para consultar.'}</p>
+            <button type="button" onClick={() => setElegida(null)} className="mt-1 font-bold text-accent">Volver a la semana actual</button>
+          </div>
+        )}
         {currentWeek.isDeload && (
           <div className="mt-2 px-3 py-2 bg-warn/10 border border-warn/20 rounded-xl text-xs text-warn font-medium">
             Semana de descarga: baja un poco la intensidad para recuperar antes del siguiente bloque.
@@ -152,10 +184,10 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                   )}
                   <p className="font-semibold text-sm">{day.title}</p>
                   {day.focus && <p className="text-xs text-muted truncate">{day.focus}</p>}
-                  <p className="text-[11px] text-muted mt-0.5">{total} ejercicios · {done > 0 ? `${done}/${total} completados` : 'Sin empezar'}</p>
+                  <p className="text-[11px] text-muted mt-0.5">{total} ejercicios{done > 0 ? ` · ${done}/${total} completados` : weekIdx > actual ? '' : weekIdx < actual ? ' · Sin hacer' : ' · Sin empezar'}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <button
+                  {!otraSemana && <button
                     onClick={() => sesionEnCurso?.abrir(plan.weeks[weekIdx].days[di], `w${weekIdx}_d${di}`)}
                     className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
                       isComplete ? 'bg-ok/10 text-ok border border-ok/30' :
@@ -163,8 +195,9 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                     }`}>
                     <Play className="w-3.5 h-3.5" />
                     {isComplete ? 'Repetir' : pct > 0 ? 'Continuar' : 'Empezar'}
-                  </button>
-                  <button onClick={() => setOpenDays(p => ({ ...p, [dayKey]: !p[dayKey] }))} className="p-1.5 text-muted">
+                  </button>}
+                  <button onClick={() => setOpenDays(p => ({ ...p, [dayKey]: !p[dayKey] }))} className="p-1.5 text-muted"
+                    aria-label={`Ver ejercicios de ${day.title}`} aria-expanded={!!isOpen}>
                     {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                   </button>
                 </div>
