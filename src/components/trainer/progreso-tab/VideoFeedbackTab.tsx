@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Video, Clock, MessageCircle, Send, X, Upload, Loader2 } from 'lucide-react'
 import { ClientData } from '../../../types'
 import { supabase } from '../../../lib/supabase'
@@ -6,6 +6,13 @@ import { EmptyState } from './helpers'
 import { DEMO_VIDEO_FEEDBACK_MAP } from '../../../lib/demo-data'
 import { SignedVideo } from '../../shared/SignedMedia'
 import { Modal } from '../../shared/Modal'
+import { toast } from '../../shared/Toast'
+import { TarjetaAnalisis } from '../../shared/tecnica/TarjetaAnalisis'
+import { getSignedUrl } from '../../../lib/signedMedia'
+import { borrarAnalisis, compartirAnalisis, guardarAnalisis, leerAnalisis, type AnalisisFila } from '../../../lib/tecnica/guardados'
+
+// Análisis de técnica (beta): se descarga solo al usarlo
+const AnalizarTecnica = lazy(() => import('../../shared/tecnica/AnalizarTecnica').then(m => ({ default: m.AnalizarTecnica })))
 
 interface VideoFeedbackRow {
   id: string
@@ -29,8 +36,44 @@ export function VideoFeedbackTab({ client }: { client: ClientData }) {
   const [sending, setSending] = useState(false)
   const [uploadingReply, setUploadingReply] = useState(false)
   const replyFileRef = useRef<HTMLInputElement>(null)
+  // Análisis de técnica: los guardados y el vídeo que se está analizando (uno del cliente o un fichero del entrenador)
+  const [analisis, setAnalisis] = useState<AnalisisFila[]>([])
+  const [analizando, setAnalizando] = useState<{ ejercicio: string; videoId: string | null; cargar: () => Promise<Blob> } | null>(null)
+  const ficheroRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { loadVideos() }, [client.id])
+  useEffect(() => { loadVideos(); leerAnalisis(client.id).then(setAnalisis) }, [client.id])
+
+  const analizarDelCliente = (v: VideoFeedbackRow) => setAnalizando({
+    ejercicio: v.exercise_name, videoId: v.id,
+    cargar: async () => {
+      const url = await getSignedUrl('client-videos', v.video_url)
+      const r = url ? await fetch(url) : null
+      if (!r?.ok) throw new Error('vídeo')
+      return r.blob()
+    },
+  })
+  const tarjeta = (a: AnalisisFila, conNombre = true) => (
+    <TarjetaAnalisis key={a.id} a={a} conNombre={conNombre}
+      onCompartir={async v => {
+        if (!await compartirAnalisis(client.id, a.id, v)) { toast('No se ha podido cambiar', 'warn'); return }
+        setAnalisis(l => l.map(q => q.id === a.id ? { ...q, compartido: v } : q))
+        toast(v ? 'El cliente ya lo ve en sus vídeos' : 'Ya no lo ve el cliente', 'ok')
+      }}
+      onBorrar={async () => { if (await borrarAnalisis(client.id, a.id)) setAnalisis(l => l.filter(q => q.id !== a.id)); else toast('No se ha podido borrar', 'warn') }} />
+  )
+  const herramienta = (<>
+    <input ref={ficheroRef} type="file" accept="video/*" className="hidden" aria-label="Vídeo para analizar"
+      onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) setAnalizando({ ejercicio: '', videoId: null, cargar: async () => f }) }} />
+    <button type="button" onClick={() => ficheroRef.current?.click()} className="w-full flex items-center justify-center gap-2 py-3 border-2 border-dashed border-border rounded-2xl text-sm font-semibold text-muted hover:border-accent hover:text-accent">
+      📐 Analizar la técnica de un vídeo <span className="text-[11px] font-normal">(beta)</span>
+    </button>
+    {analizando && (
+      <Suspense fallback={null}>
+        <AnalizarTecnica ejercicio={analizando.ejercicio} cargar={analizando.cargar} onCerrar={() => setAnalizando(null)}
+          onGuardar={async (a, ejercicio) => { const f = await guardarAnalisis(client.id, ejercicio, a, analizando.videoId); if (f) setAnalisis(l => [f, ...l]); return !!f }} />
+      </Suspense>
+    )}
+  </>)
 
   const loadVideos = async () => {
     setLoading(true)
@@ -95,15 +138,22 @@ export function VideoFeedbackTab({ client }: { client: ClientData }) {
   )
 
   if (!videos.length) return (
-    <EmptyState icon={<Video className="w-8 h-8 opacity-30" />} text="Sin vídeos enviados aún"
-      sub="Aparecerán aquí cuando el cliente pida feedback de técnica desde su entreno" />
+    <div className="space-y-4">
+      <EmptyState icon={<Video className="w-8 h-8 opacity-30" />} text="Sin vídeos enviados aún"
+        sub="Aparecerán aquí cuando el cliente pida feedback de técnica desde su entreno" />
+      {herramienta}
+      {analisis.map(a => tarjeta(a))}
+    </div>
   )
 
   const pendientes = videos.filter(v => v.status === 'pendiente')
   const comentados = videos.filter(v => v.status === 'comentado')
 
+  const sueltos = analisis.filter(a => !a.videoId || !videos.some(v => v.id === a.videoId))
+
   return (
     <div className="space-y-5">
+      {herramienta}
       {pendientes.length > 0 && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-warn mb-2">Pendientes de comentar ({pendientes.length})</p>
@@ -126,8 +176,15 @@ export function VideoFeedbackTab({ client }: { client: ClientData }) {
         </div>
       )}
 
+      {sueltos.length > 0 && (
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-muted mb-2">Análisis de técnica ({sueltos.length})</p>
+          <div className="space-y-2">{sueltos.map(a => tarjeta(a))}</div>
+        </div>
+      )}
+
       {/* Modal de revisión */}
-      {activeVideo && (
+      {activeVideo && !analizando && (
         <Modal open plain onClose={() => setActiveVideo(null)} ariaLabel="Revisión de vídeo" maxWidth="max-w-md">
             <div className="flex items-center justify-between p-5 pb-3 border-b border-border flex-shrink-0">
               <div>
@@ -138,6 +195,8 @@ export function VideoFeedbackTab({ client }: { client: ClientData }) {
             </div>
             <div className="p-5 pt-4 space-y-4 overflow-y-auto flex-1 min-h-0">
               <SignedVideo bucket="client-videos" src={activeVideo.video_url} className="w-full rounded-2xl bg-black max-h-80" />
+              <button type="button" onClick={() => analizarDelCliente(activeVideo)} className="w-full py-3 rounded-xl border border-accent/40 bg-accent/5 text-accent text-sm font-bold">📐 Analizar técnica <span className="text-[11px] font-normal">(beta)</span></button>
+              {analisis.filter(a => a.videoId === activeVideo.id).map(a => tarjeta(a, false))}
 
               {activeVideo.client_note && (
                 <div className="bg-bg rounded-xl p-3">

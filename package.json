@@ -13,6 +13,7 @@
     "typecheck:e2e": "tsc -p e2e"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.4.0",
     "@supabase/supabase-js": "^2.39.0",
     "@vercel/analytics": "^2.0.1",
     "fit-file-parser": "^6.2.7",

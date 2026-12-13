@@ -28,7 +28,7 @@ const CLIENT_TABLES: [string, string][] = [
   ['registros_habitos', 'clientId'], ['registros_peso', 'clientId'], ['session_load', 'client_id'], ['session_reactions', 'clientId'],
   ['survey_responses', 'client_id'], ['survey_schedules', 'client_id'], ['test_resultados', 'client_id'], ['valoraciones', 'client_id'],
   ['solicitudes_programacion', 'client_id'], ['video_feedback', 'client_id'], ['waivers', 'clientId'], ['weekly_reviews', 'clientId'],
-  ['archivos_cliente', 'client_id'],
+  ['archivos_cliente', 'client_id'], ['analisis_tecnica', 'client_id'],
 ]
 const UNIQUE: Record<string, string[]> = { registros: ['clientId'], planes: ['clientId'], clientes: ['id', 'token'], entrenadores: ['uid'] }
 const NO_AUTO_ID = new Set(['registros', 'planes', 'entrenadores', 'solicitudes_programacion'])
