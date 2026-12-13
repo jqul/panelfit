@@ -102,7 +102,7 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
       {onViewChange && (
         <div className="px-4 pt-4">
           <div className="grid grid-cols-2 gap-1 p-1 bg-bg-alt rounded-xl" role="tablist" aria-label="Vista de entreno">
-            {([{ id: 'semana', label: 'Rutina' }, { id: 'calendario', label: 'Calendario' }] as const).map(v => (
+            {([{ id: 'semana', label: puedeHojear ? 'Rutina' : 'Esta semana' }, { id: 'calendario', label: 'Calendario' }] as const).map(v => (
               <button key={v.id} role="tab" aria-selected={view === v.id} onClick={() => onViewChange(v.id)}
                 className={`py-2 rounded-lg text-sm font-semibold transition-all ${view === v.id ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink'}`}>
                 {v.label}
@@ -124,7 +124,7 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
               {puedeHojear && ` · ${weekIdx + 1} de ${numSemanas}`}
             </p>
             <h2 className="font-serif font-bold text-xl mt-0.5">{currentWeek.label}</h2>
-            {lunes && <p className="text-xs text-muted mt-0.5">Del {diaCorto(lunes)} al {diaCorto(sumarDias(lunes, 6))}</p>}
+            {puedeHojear && lunes && <p className="text-xs text-muted mt-0.5">Del {diaCorto(lunes)} al {diaCorto(sumarDias(lunes, 6))}</p>}
             {currentWeek.rpe && <p className="text-xs text-muted mt-0.5">Intensidad objetivo: {currentWeek.rpe}</p>}
           </div>
           {puedeHojear && (
@@ -184,7 +184,7 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                   )}
                   <p className="font-semibold text-sm">{day.title}</p>
                   {day.focus && <p className="text-xs text-muted truncate">{day.focus}</p>}
-                  <p className="text-[11px] text-muted mt-0.5">{total} ejercicios{done > 0 ? ` · ${done}/${total} completados` : weekIdx > actual ? '' : ' · Sin empezar'}</p>
+                  <p className="text-[11px] text-muted mt-0.5">{total} ejercicios{done > 0 ? ` · ${done}/${total} completados` : weekIdx > actual ? '' : weekIdx < actual ? ' · Sin hacer' : ' · Sin empezar'}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {!otraSemana && <button
