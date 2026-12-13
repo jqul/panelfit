@@ -31,6 +31,7 @@ Documento de referencia de todo lo que tiene la app, organizado por área. Pensa
 
 - El editor muestra la **duración estimada de cada día** («~55 min»), calculada con los descansos del plan.
 - Estructura: Plan → Semanas → Días → Ejercicios. Cada ejercicio tiene series/reps, peso, tipo de serie (normal, dropset, etc. — personalizables), descansos configurables, vídeo de referencia, comentario del entrenador.
+- **Semanas en tramos**: en un plan de más de 12 semanas, las pestañas de semana van agrupadas en tramos desplegables («Semanas 13–24»). Se abre solo el de la semana en la que está el cliente (marcado como «Semana actual aquí») y el de la semana que se abre; los planes cortos se ven como siempre (`lib/gruposSemanas.ts`).
 - **Pestaña Plan del entrenador**: el plan va primero; programa asignado, revisión del bloque, siguiente plan, progresión automática, marcas, mancuernas y competición van plegados en «Ajustes del plan», con su estado resumido en una línea (programa, progresión, competición); se recuerda si se dejó abierto. El aviso de bloque terminando o terminado se sigue viendo arriba.
 - **Intensidad y ejecución por ejercicio**: peso sugerido, **RIR objetivo** (`"2-3"`: el cliente lo ve como indicador al hacer la serie, sin abrir nada), **tempo** (cadencia `3-1-1-0` con marcador sonoro) y **plan B** (2-3 alternativas aprobadas de antemano, con la regla «con dolor, no sustituir»).
 - **Programación por %1RM**: se puede definir el peso de un ejercicio como porcentaje de un 1RM conocido en vez de un kg fijo; se recalcula automáticamente.
