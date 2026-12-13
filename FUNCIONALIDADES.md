@@ -84,6 +84,7 @@ Organizada en 4 grupos (antes eran 14 botones sueltos):
 - El cliente sube un vídeo de ejecución de un ejercicio desde su entreno, con nota opcional.
 - El entrenador responde con comentario de texto **y/o** grabando o subiendo un vídeo de respuesta (cámara o galería).
 - El cliente ve el estado (pendiente/comentado), el comentario y el vídeo de respuesta en su propia pestaña de Progreso → Feedback.
+- **Análisis de técnica (beta)**: herramienta del **entrenador** (ficha → Progreso → Vídeos), sobre un vídeo del cliente o uno propio, para **sentadilla, press banca y peso muerto** con barra grabados de lado. Se marca el tramo y se toca el disco (45 cm, la regla para los centímetros) y calcula por repetición recorrido, velocidad, pausa y unas comprobaciones con nota; lo que no sabe medir (profundidad exacta, dónde toca la barra, espalda recta) lo deja en «míralo tú». Se calcula en el dispositivo del entrenador: el vídeo no sale de él. Se puede descargar el vídeo con el marcador. El análisis es **privado**; el cliente solo lo ve si el entrenador pulsa «Compartir». Son medidas aproximadas (detector de postura + disco), no un velocímetro.
 
 ## 8. Reacciones de sesión
 

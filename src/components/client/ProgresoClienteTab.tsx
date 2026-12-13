@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import type { AnalisisFila } from '../../lib/tecnica/guardados'
+import { TarjetaAnalisis } from '../shared/tecnica/TarjetaAnalisis'
 import { kg } from '../../lib/formatoKg'
 import { Scale, Camera, Trophy, Plus, Trash2, ChevronDown, ChevronUp, Dumbbell, Video, Clock, Upload, Loader2, HeartPulse, Share2 } from 'lucide-react'
 import { toast } from '../shared/Toast'
@@ -577,6 +579,9 @@ function UploadVideoButton({ clientId, trainerId, onUploaded }: { clientId: stri
 function FeedbackTab({ clientId, trainerId }: { clientId: string; trainerId: string }) {
   const [videos, setVideos] = useState<VideoFeedbackRow[]>([])
   const [loading, setLoading] = useState(true)
+  // Análisis de técnica: solo los que su entrenador ha compartido (lo garantiza la base de datos)
+  const [analisis, setAnalisis] = useState<AnalisisFila[]>([])
+  useEffect(() => { import('../../lib/tecnica/guardados').then(m => m.leerAnalisis(clientId)).then(l => setAnalisis(l.filter(a => a.compartido))).catch(() => {}) }, [clientId])
 
   const loadVideos = () => {
     if (clientId.startsWith('demo-client-')) {
@@ -597,6 +602,7 @@ function FeedbackTab({ clientId, trainerId }: { clientId: string; trainerId: str
         <Video className="w-8 h-8 mx-auto mb-2 opacity-30" />
         <p className="text-sm">Pide feedback de técnica desde un ejercicio en tu entreno, o sube un vídeo directamente (ej: para que tu entrenador analice un salto).</p>
       </div>
+      {analisis.map(a => <TarjetaAnalisis key={a.id} a={a} />)}
       <UploadVideoButton clientId={clientId} trainerId={trainerId} onUploaded={loadVideos} />
     </div>
   )
@@ -604,6 +610,7 @@ function FeedbackTab({ clientId, trainerId }: { clientId: string; trainerId: str
   return (
     <div className="space-y-3">
       <UploadVideoButton clientId={clientId} trainerId={trainerId} onUploaded={loadVideos} />
+      {analisis.filter(a => !videos.some(v => v.id === a.videoId)).map(a => <TarjetaAnalisis key={a.id} a={a} />)}
       {videos.map(v => (
         <div key={v.id} className="bg-card border border-border rounded-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-bg-alt/30">
@@ -621,6 +628,7 @@ function FeedbackTab({ clientId, trainerId }: { clientId: string; trainerId: str
                 <p className="text-sm">{v.trainer_comment}</p>
               </div>
             )}
+            {analisis.filter(a => a.videoId === v.id).map(a => <TarjetaAnalisis key={a.id} a={a} conNombre={false} />)}
             {v.trainer_comment_video_url && (
               <div className="space-y-1.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-accent">Vídeo de respuesta</p>
