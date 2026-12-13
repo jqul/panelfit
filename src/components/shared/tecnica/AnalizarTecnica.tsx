@@ -14,6 +14,17 @@ const COLOCACION: Record<TipoLevantamiento, string> = {
   muerto: 'Para en un momento en que se vea el disco entero (por ejemplo, con la barra arriba).',
 }
 
+// Los vídeos que comprime la app (lib/videoCompress) salen sin duración (Infinity): al saltar al final, el navegador
+// recorre el fichero y la calcula.
+async function duracionReal(v: HTMLVideoElement): Promise<number> {
+  if (!Number.isFinite(v.duration)) await new Promise<void>(ok => {
+    const listo = () => { if (Number.isFinite(v.duration)) { v.removeEventListener('durationchange', listo); ok() } }
+    v.addEventListener('durationchange', listo)
+    v.currentTime = 1e7
+  })
+  return v.duration
+}
+
 // Analizar la técnica de una serie en vídeo (lib/tecnica). Se marca el tramo, se toca el disco y todo se calcula en
 // este dispositivo. `cargar` trae el vídeo: hace falta el fichero entero para poder ir fotograma a fotograma.
 export function AnalizarTecnica({ cargar, ejercicio, onGuardar, onCerrar }: {
@@ -84,7 +95,8 @@ export function AnalizarTecnica({ cargar, ejercicio, onGuardar, onCerrar }: {
             <div className="flex justify-center">
               <div onClick={p ? undefined : tocar} role="button" tabIndex={-1} aria-label="Vídeo: toca el centro del disco" className="relative inline-block cursor-crosshair select-none">
                 <video ref={video} src={src} muted playsInline preload="auto" className="block max-h-[52vh] max-w-full rounded-2xl bg-black"
-                  onLoadedMetadata={e => { const v = e.currentTarget; setDur(v.duration); setHasta(v.duration); setTam({ w: v.videoWidth, h: v.videoHeight }); v.currentTime = .05 }}
+                  onLoadedMetadata={async e => { const v = e.currentTarget; setTam({ w: v.videoWidth, h: v.videoHeight }); const d = await duracionReal(v); setDur(d); setHasta(d); v.currentTime = .05 }}
+                  onError={() => setError('Este navegador no puede abrir el vídeo. Prueba con otro o en el ordenador.')}
                   onTimeUpdate={e => { if (!p) setT(e.currentTarget.currentTime) }} />
                 {disco && !p && <span aria-hidden data-testid="circulo-disco" className="absolute rounded-full border-[3px] border-[#ffd9a0] pointer-events-none shadow-[0_0_0_2px_rgba(0,0,0,.4)]"
                   style={{ left: `${(disco.x - disco.d / 2) / tam.w * 100}%`, top: `${(disco.y - disco.d / 2) / tam.h * 100}%`, width: `${disco.d / tam.w * 100}%`, height: `${disco.d / tam.h * 100}%` }}>

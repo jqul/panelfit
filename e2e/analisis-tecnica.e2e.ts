@@ -46,6 +46,8 @@ test('el entrenador abre la herramienta, que pide ejercicio y disco antes de ana
   await page.getByLabel('Vídeo para analizar').setInputFiles({ name: 'serie.webm', mimeType: 'video/webm', buffer: await videoDePrueba(page) })
   const ventana = page.getByRole('dialog', { name: 'Analizar técnica' })
   const analizar = ventana.getByRole('button', { name: 'Analizar la serie' })
+  // Grabado con MediaRecorder, como los que comprime la app: sin duración. Aun así se puede mover
+  await expect(ventana.getByText(/de 0:0[123],\d/)).toBeVisible()
   await expect(analizar).toBeDisabled()
   await ventana.getByRole('radio', { name: 'Press banca' }).click()
   await expect(analizar).toBeDisabled()
