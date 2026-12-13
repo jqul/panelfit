@@ -120,4 +120,5 @@ Orden de prioridad. El bloque indicado es el de `hardening/20261018_propuesta_en
 - `client-videos`, `exercise-videos` y `media` son privados, con política por cliente y entrenador.
 - `send-push` valida la sesión y solo deja notificar a uno mismo o a su contraparte real.
 - `send-welcome-email`, `weekly-checkin-digest` y `notify-lead` exigen un secreto guardado en base de datos (`notify-lead` lo compara sin atajos de tiempo); las dos primeras escapan el HTML.
+- `videos-revision` (revisión semanal automática): devuelve enlaces de 1 hora a los vídeos de técnica pendientes de UN cliente. Solo la llama la base de datos con `net.http_post` y el secreto `videos_revision` de `internal_webhook_secrets` (se despliega con `verify_jwt=false`); no escribe nada.
 - Los comandos del cron y de los triggers leen el secreto de la tabla, no lo llevan incrustado.
