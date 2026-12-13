@@ -71,12 +71,13 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
 
   const allSeriesTypes = seriesTypes?.length ? seriesTypes : DEFAULT_SERIES_TYPES
 
-  // Se puede hojear el resto de semanas del plan. Solo se entrena la actual: empezar una futura dejaría los registros
-  // en una semana que aún no ha llegado.
+  // Si el entrenador lo permite (plan.verOtrasSemanas), se puede hojear el resto de semanas del plan. Solo se entrena la
+  // actual: empezar una futura dejaría los registros en una semana que aún no ha llegado.
   const actual = getEffectiveWeekIdx(plan, logs)
   const [elegida, setElegida] = useState<number | null>(null)
   const numSemanas = plan.weeks?.length ?? 0
-  const weekIdx = elegida !== null && elegida < numSemanas ? elegida : actual
+  const puedeHojear = !!plan.verOtrasSemanas && numSemanas > 1
+  const weekIdx = puedeHojear && elegida !== null && elegida < numSemanas ? elegida : actual
   const currentWeek = plan.weeks?.[weekIdx]
   const otraSemana = weekIdx !== actual
   const lunes = lunesDeSemana(plan, weekIdx)
@@ -120,13 +121,13 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
           <div className="flex-1 min-w-0">
             <p className="text-[11px] uppercase tracking-widest text-muted font-bold">
               {weekIdx === actual ? 'Semana actual' : weekIdx < actual ? 'Semana pasada' : weekIdx === actual + 1 ? 'Próxima semana' : 'Más adelante'}
-              {numSemanas > 1 && ` · ${weekIdx + 1} de ${numSemanas}`}
+              {puedeHojear && ` · ${weekIdx + 1} de ${numSemanas}`}
             </p>
             <h2 className="font-serif font-bold text-xl mt-0.5">{currentWeek.label}</h2>
             {lunes && <p className="text-xs text-muted mt-0.5">Del {diaCorto(lunes)} al {diaCorto(sumarDias(lunes, 6))}</p>}
             {currentWeek.rpe && <p className="text-xs text-muted mt-0.5">Intensidad objetivo: {currentWeek.rpe}</p>}
           </div>
-          {numSemanas > 1 && (
+          {puedeHojear && (
             <div className="flex gap-1 flex-shrink-0">
               <button type="button" aria-label="Semana anterior" disabled={weekIdx === 0} onClick={() => setElegida(weekIdx - 1)}
                 className="p-2.5 rounded-xl border border-border bg-card text-ink disabled:opacity-30"><ChevronLeft className="w-4 h-4" /></button>
