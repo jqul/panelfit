@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Plus, Trash2, ChevronDown, ChevronUp, Copy, Video, Star, GripVertical, Timer, Info, Pencil, BatteryLow, Layers, Dumbbell, Flame, Link2, Gauge, Target } from 'lucide-react'
 import { normalizeRirTarget, RIR_PRESETS } from '../../lib/rirTarget'
 import { useCustomPeriodizationBlocks, PeriodizationBlock } from '../../lib/periodizationBlocks'
 import { BlockManager } from './training-plan-editor/BlockManager'
+import { gruposDeSemanas, grupoDeSemana } from '../../lib/gruposSemanas'
 import { OBJETIVOS_BLOQUE, objetivoPorNombre, type ObjetivoBloque } from '../../lib/mesociclo'
 import { WendlerModal } from './training-plan-editor/WendlerModal'
 import { ConditioningModal } from './training-plan-editor/ConditioningModal'
@@ -77,6 +78,8 @@ export function TrainingPlanEditor({
   // ~190 px y tapaba las filas): se abre como panel lateral.
   const wide = useMediaQuery('(min-width: 768px)')
   const [activeWeek, setActiveWeek] = useState(() => Math.max(0, realWeekIdx))
+  // Tramos de semanas desplegados (solo si el plan es largo): por defecto, el de la semana abierta.
+  const [gruposAbiertos, setGruposAbiertos] = useState<Record<number, boolean>>({})
   const [openDays, setOpenDays] = useState<Record<number, boolean>>({ 0: true })
   const [pickerFor, setPickerFor] = useState<{ dayIdx: number } | null>(null)
   const [showImport, setShowImport] = useState(false)
@@ -101,6 +104,23 @@ export function TrainingPlanEditor({
 
   const weeks = plan.weeks || []
   const currentWeek = weeks[activeWeek]
+  const grupos = gruposDeSemanas(weeks.length)
+  const grupoActivo = grupoDeSemana(activeWeek)
+  // Al ir a una semana (añadirla, copiarla, borrarla) su tramo se despliega solo.
+  useEffect(() => { setGruposAbiertos(p => (p[grupoActivo] ? p : { ...p, [grupoActivo]: true })) }, [grupoActivo])
+  const botonSemana = (w: WeekPlan, wi: number) => (
+    <button key={wi} onClick={() => setActiveWeek(wi)}
+      className={`relative px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+        activeWeek === wi ? 'bg-ink text-white shadow-sm' : 'bg-card border border-border text-muted hover:border-accent hover:text-ink'
+      }`}>
+      {w.label}
+      {w.isDeload && <BatteryLow className="inline w-3 h-3 ml-1 -mt-0.5 text-warn" />}
+      {(isTemplate ? w.isCurrent : wi === realWeekIdx) && (
+        <span title={isTemplate ? 'Semana actual' : 'Semana en la que está el cliente ahora'}
+          className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-ok rounded-full border-2 border-bg" />
+      )}
+    </button>
+  )
 
   // Series semanales por grupo muscular — se recalcula solo con lo que hay en
   // la semana activa, para detectar de un vistazo grupos con poco o demasiado volumen.
@@ -324,21 +344,34 @@ export function TrainingPlanEditor({
           </div>
         </div>
 
-        {/* Semanas tabs */}
+        {/* Semanas: con un plan largo, en tramos desplegables para no dejar una lista de cientos de pestañas */}
+        {grupos.length > 0 && (
+          <div className="space-y-1.5">
+            {grupos.map((g, gi) => {
+              const abierto = !!gruposAbiertos[gi]
+              const tieneActual = !isTemplate && realWeekIdx >= g.desde && realWeekIdx <= g.hasta
+              return (
+                <div key={gi} className="border border-border rounded-xl bg-card overflow-hidden">
+                  <button type="button" onClick={() => setGruposAbiertos(p => ({ ...p, [gi]: !abierto }))} aria-expanded={abierto}
+                    aria-label={`Semanas ${g.desde + 1} a ${g.hasta + 1}`}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-left hover:bg-bg-alt/60">
+                    {abierto ? <ChevronUp className="w-3.5 h-3.5 text-muted" /> : <ChevronDown className="w-3.5 h-3.5 text-muted" />}
+                    <span>Semanas {g.desde + 1}–{g.hasta + 1}</span>
+                    {tieneActual && <span className="text-[11px] font-bold text-ok bg-ok/10 px-1.5 py-0.5 rounded-full">Semana actual aquí</span>}
+                    {!abierto && activeWeek >= g.desde && activeWeek <= g.hasta && <span className="text-[11px] text-muted">· abierta: {weeks[activeWeek]?.label}</span>}
+                  </button>
+                  {abierto && (
+                    <div className="flex items-center gap-1.5 flex-wrap px-3 pb-3">
+                      {weeks.slice(g.desde, g.hasta + 1).map((w, i) => botonSemana(w, g.desde + i))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
         <div className="flex items-center gap-1.5 flex-wrap">
-          {weeks.map((w, wi) => (
-            <button key={wi} onClick={() => setActiveWeek(wi)}
-              className={`relative px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                activeWeek === wi ? 'bg-ink text-white shadow-sm' : 'bg-card border border-border text-muted hover:border-accent hover:text-ink'
-              }`}>
-              {w.label}
-              {w.isDeload && <BatteryLow className="inline w-3 h-3 ml-1 -mt-0.5 text-warn" />}
-              {(isTemplate ? w.isCurrent : wi === realWeekIdx) && (
-                <span title={isTemplate ? 'Semana actual' : 'Semana en la que está el cliente ahora'}
-                  className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-ok rounded-full border-2 border-bg" />
-              )}
-            </button>
-          ))}
+          {grupos.length === 0 && weeks.map((w, wi) => botonSemana(w, wi))}
           <button onClick={addWeek} className="px-3 py-1.5 rounded-lg text-sm border-2 border-dashed border-border text-muted hover:border-accent hover:text-accent transition-all">
             + Semana
           </button>
