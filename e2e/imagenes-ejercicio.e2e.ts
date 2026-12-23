@@ -27,6 +27,10 @@ test('la ficha del ejercicio enseña su foto y la quita si el nombre no tiene un
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Ejercicios', level: 2 })).toBeVisible()
 
+  // La miniatura de la lista es la foto (no el pictograma del grupo muscular)
+  await expect(page.getByRole('button', { name: 'Editar Peso muerto rumano' }).locator('img'))
+    .toHaveAttribute('src', /free-exercise-db@[0-9a-f]{40}\/exercises\/Romanian_Deadlift\/0\.jpg$/)
+
   await page.getByRole('button', { name: 'Editar Peso muerto rumano' }).click()
   await expect(page.getByRole('img', { name: 'Peso muerto rumano: posición inicial' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Peso muerto rumano: posición final' })).toBeVisible()

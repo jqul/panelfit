@@ -38,7 +38,8 @@ export const IMAGENES_POR_ID: Record<string, string[]> = {
   'curl',
   'curl biceps barra',
   'curl con barra',
-  'curl de biceps'
+  'curl de biceps',
+  'curl de biceps con barra'
  ],
  'Barbell_Deadlift': [
   'peso muerto',
@@ -323,6 +324,7 @@ export const IMAGENES_POR_ID: Record<string, string[]> = {
  ],
  'EZ-Bar_Curl': [
   'curl con barra z',
+  'curl de biceps con barra z',
   'curl en polea con barra z'
  ],
  'EZ-Bar_Skullcrusher': [

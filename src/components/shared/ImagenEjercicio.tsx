@@ -3,17 +3,18 @@ import { buscarIdImagen, construirIndice, urlsImagen } from '../../lib/imagenesE
 
 // La tabla de cruces (~22 kB) no va en el paquete inicial: se descarga la primera vez que se abre una ficha y se reutiliza.
 let promesaIndice: Promise<Map<string, string>> | null = null
-const cargarIndice = () => (promesaIndice ||= import('../../lib/imagenesEjercicioMapa').then(m => construirIndice(m.IMAGENES_POR_ID)))
+let indiceCargado: Map<string, string> | null = null // una vez cargada, las tarjetas siguientes ya nacen con ella (sin parpadeo)
+const cargarIndice = () => (promesaIndice ||= import('../../lib/imagenesEjercicioMapa').then(m => (indiceCargado = construirIndice(m.IMAGENES_POR_ID))))
 
 /** Id de la foto del ejercicio (o null si no hay una fiable / aún se está cargando la tabla). */
 export function useIdImagen(nombre?: string): string | null {
-  const [indice, setIndice] = useState<Map<string, string> | null>(null)
+  const [indice, setIndice] = useState<Map<string, string> | null>(indiceCargado)
   useEffect(() => {
-    if (!nombre?.trim()) return
+    if (!nombre?.trim() || indice) return
     let activo = true
     cargarIndice().then(i => { if (activo) setIndice(i) }).catch(() => {})
     return () => { activo = false }
-  }, [nombre])
+  }, [nombre, indice])
   return nombre && indice ? buscarIdImagen(nombre, indice) : null
 }
 
