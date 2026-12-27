@@ -4,11 +4,12 @@ import { supabase } from './lib/supabase'
 import { ClientData } from './types'
 import type { IntentoPanel } from './lib/anadirFicha'
 import type { Destino } from './lib/atencionCliente'
-import { Auth } from './components/shared/Auth'
-import { ResetPassword } from './components/shared/ResetPassword'
 import { useToast, ToastContainer } from './components/shared/Toast'
 import { useAuthBootstrap, hydrateDemoStorage } from './lib/useAuthBootstrap'
 
+// La pantalla de acceso y la de nueva contraseña solo las usa quien entra como entrenador: fuera de la carga inicial del cliente y la web pública.
+const Auth             = lazy(() => import('./components/shared/Auth').then(m => ({ default: m.Auth })))
+const ResetPassword    = lazy(() => import('./components/shared/ResetPassword').then(m => ({ default: m.ResetPassword })))
 const DemoView         = lazy(() => import('./DemoView').then(m => ({ default: m.DemoView })))
 const TrainerDashboard = lazy(() => import('./components/trainer/TrainerDashboard').then(m => ({ default: m.TrainerDashboard })))
 const ClientPanel      = lazy(() => import('./components/trainer/ClientPanel').then(m => ({ default: m.ClientPanel })))
