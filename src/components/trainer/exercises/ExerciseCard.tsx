@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useIdImagen } from '../../shared/ImagenEjercicio'
+import { urlsImagen } from '../../../lib/imagenesEjercicio'
 import { Star, Pencil, Copy, Archive, ArchiveRestore, Trash2, Play } from 'lucide-react'
 import { ActionMenu } from '../../shared/ActionMenu'
 import { MuscleDiagram } from '../MuscleDiagram'
@@ -24,15 +26,24 @@ interface Props {
   onDelete: () => void
 }
 
-/** Miniatura: el fotograma de YouTube si lo hay; si no, el pictograma del grupo muscular (con ▶ si tiene un vídeo propio). */
+/**
+ * Miniatura: el fotograma del vídeo de YouTube del entrenador si lo hay (lo suyo manda); si no, la foto del ejercicio
+ * (free-exercise-db) cuando el nombre tiene un cruce fiable; y si tampoco, el pictograma del grupo muscular
+ * (con ▶ si tiene un vídeo propio).
+ */
 function Thumb({ ex }: { ex: LibraryExercise }) {
   const first = ex.videos?.[0]
   const yt = first ? ytId(first.url) : null
+  const idFoto = useIdImagen(yt ? undefined : ex.name)
+  const [fotoFallida, setFotoFallida] = useState<string | null>(null)
+  const foto = idFoto && fotoFallida !== idFoto ? urlsImagen(idFoto)[0] : null
   return (
     <div className="relative w-12 h-12 rounded-xl bg-bg-alt border border-border/60 flex items-center justify-center overflow-hidden flex-shrink-0">
       {yt
         ? <img src={`https://img.youtube.com/vi/${yt}/default.jpg`} alt="" loading="lazy" className="w-full h-full object-cover" />
-        : <MuscleDiagram category={ex.category} name={ex.name} size={30} />}
+        : foto
+          ? <img src={foto} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFotoFallida(idFoto)} className="w-full h-full object-cover" />
+          : <MuscleDiagram category={ex.category} name={ex.name} size={30} />}
       {first && !yt && <span className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-ink/80 text-white flex items-center justify-center"><Play className="w-2.5 h-2.5 fill-current" /></span>}
     </div>
   )

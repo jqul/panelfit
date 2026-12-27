@@ -7,6 +7,7 @@ import { norm } from '../../../lib/globalSearch'
 import { fraseUso } from '../../../lib/usoEjercicio'
 import { MATERIALES, inferMaterial, ORIGEN_LABEL, type Origen } from '../../../lib/exerciseLibrary'
 import { MuscleDiagram } from '../MuscleDiagram'
+import { ImagenEjercicio } from '../../shared/ImagenEjercicio'
 import { CATS_KEY, ESPS_KEY, TAGS_KEY, DEFAULT_CATS, TAG_COLORS, load, type CustomTag } from './classification'
 
 // ── Ficha completa del ejercicio (dentro del cajón lateral) ───────────────
@@ -94,6 +95,8 @@ export function ExerciseForm({ initial, trainerId, title, origen, useCount, uso,
           ? <MuscleDiagram category={form.category} name={form.name} size={72} />
           : <p className="text-xs text-muted">Escribe un nombre o elige grupo muscular para ver el pictograma</p>}
       </div>
+      {/* Lo que verá el cliente en la ficha del ejercicio (según el nombre): sin foto fiable no sale nada */}
+      <ImagenEjercicio nombre={form.name} leyenda="Así lo verá tu cliente en su ficha. Son fotos orientativas: tus indicaciones mandan." />
 
       <div>
         <label htmlFor="ejercicio-nombre" className="block text-xs font-semibold text-muted mb-1">Nombre *</label>
