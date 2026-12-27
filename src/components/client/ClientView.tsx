@@ -47,8 +47,6 @@ import { NoPlanView, SyncIndicator } from './client-view/misc'
 import { useConsent } from '../../lib/consent'
 import { SyncStatusContext } from './client-view/SyncStatus'
 import { SesionEnCursoProvider } from './SesionEnCurso'
-import { MovekitContext } from '../shared/movekitContexto'
-import { movekitParaCliente } from '../../lib/imagenesMovekit'
 import { RespuestasEntrenador } from './client-view/RespuestasEntrenador'
 
 import { relojActivo } from '../../lib/funcionesEnDesarrollo'
@@ -540,7 +538,6 @@ export function ClientView({ token, showEncuesta }: ClientViewProps) {
 
   return (
     <SyncStatusContext.Provider value={{ state: syncState, pendingCount, retry: () => { trySyncPendingLogs(client.id) } }}>
-    <MovekitContext.Provider value={movekitParaCliente(trainerProfile, client.id)}>
     <SesionEnCursoProvider plan={plan} logs={logs} onLogsChange={handleLogsChange} trainerId={client.trainerId} nombreCliente={client.name}>
     <div className="h-[100dvh] overflow-hidden flex flex-col"
       style={{ backgroundImage: brandBg ? `url(${brandBg})` : 'none', backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'scroll', backgroundColor: 'var(--color-bg)' }}>
@@ -658,7 +655,6 @@ export function ClientView({ token, showEncuesta }: ClientViewProps) {
       </nav>
     </div>
     </SesionEnCursoProvider>
-    </MovekitContext.Provider>
     </SyncStatusContext.Provider>
   )
 }
