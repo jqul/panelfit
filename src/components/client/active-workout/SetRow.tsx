@@ -1,6 +1,7 @@
 import { useState, memo } from 'react'
 import { Check, Gauge, CornerLeftDown } from 'lucide-react'
 import { RIR_OPTIONS, getSuggestedWeightChange, getTargetRangeLabel, velocityLossPct } from '../../../lib/strength'
+import { leerVelocidad } from '../../../lib/vbt'
 import { RirSelector } from './RirSelector'
 import { SelectorTipoSerie } from './SelectorTipoSerie'
 import { letraTipo, type TipoSerie } from '../../../lib/tipoSerie'
@@ -48,6 +49,7 @@ export const SetRow = memo(({ setNum, initWeight, initReps, done, rir, velocity,
   const escala = escalaEsfuerzo()
   const [editingVelocity, setEditingVelocity] = useState(false)
   const [velocityInput, setVelocityInput] = useState('')
+  const [velocityError, setVelocityError] = useState('')
 
   // % de pérdida de velocidad frente a la primera serie de este ejercicio en la
   // sesión — indicador de fatiga neuromuscular (VBT) para autorregular el corte
@@ -55,11 +57,16 @@ export const SetRow = memo(({ setNum, initWeight, initReps, done, rir, velocity,
   const lossPct = velocity !== undefined && firstVelocity !== undefined ? velocityLossPct(velocity, firstVelocity) : null
   const lossColor = lossPct !== null && lossPct >= 20 ? '#ef4444' : lossPct !== null && lossPct >= 10 ? '#f59e0b' : null
 
+  // Lo escrito se valida (lib/vbt): coma o punto, rango razonable. Si no vale se enseña por qué y NO se toca lo guardado;
+  // solo dejarlo vacío quita la velocidad.
   const commitVelocity = () => {
-    const num = parseFloat(velocityInput)
-    onSetVelocity(isNaN(num) || num <= 0 ? undefined : Math.round(num * 100) / 100)
+    const r = leerVelocidad(velocityInput)
+    if (!r.ok) { setVelocityError(r.error); return }
+    setVelocityError('')
+    onSetVelocity(r.valor)
     setEditingVelocity(false)
   }
+  const descartarVelocidad = () => { setVelocityError(''); setEditingVelocity(false) }
 
   // Math.floor porque un RIR fraccionario (1.5) no calza con ningún o.value
   // entero — sin esto, la insignia perdía el color/descripción y volvía a
@@ -196,16 +203,25 @@ export const SetRow = memo(({ setNum, initWeight, initReps, done, rir, velocity,
         {done && showVelocity && (activa || velocity !== undefined || editingVelocity) && (
           <div className="flex items-center justify-end gap-1.5 mt-1 pr-1 flex-wrap">
             {editingVelocity ? (
+                <>
                 <input
-                  type="number" inputMode="decimal" step="0.01" autoFocus
+                  type="text" inputMode="decimal" autoFocus autoComplete="off"
                   value={velocityInput}
-                  onChange={e => setVelocityInput(e.target.value)}
+                  onChange={e => { setVelocityInput(e.target.value); setVelocityError('') }}
                   onBlur={commitVelocity}
-                  onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+                  onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') descartarVelocidad() }}
                   placeholder="m/s"
                   aria-label="Velocidad en m/s"
-                  className="w-16 text-center text-[11px] font-semibold py-1 rounded-full border border-accent outline-none"
+                  aria-invalid={!!velocityError}
+                  className={`w-16 text-center text-[11px] font-semibold py-1 rounded-full border outline-none ${velocityError ? 'border-warn' : 'border-accent'}`}
                 />
+                {velocityError && (
+                  <span className="flex items-center gap-1.5 text-[11px] text-warn">
+                    <span role="alert">{velocityError}</span>
+                    <button type="button" onMouseDown={e => e.preventDefault()} onClick={descartarVelocidad} className="underline font-semibold">Descartar</button>
+                  </span>
+                )}
+                </>
               ) : (
                 <button
                   onClick={() => { setVelocityInput(velocity !== undefined ? String(velocity) : ''); setEditingVelocity(true) }}

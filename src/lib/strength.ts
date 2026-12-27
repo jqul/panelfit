@@ -158,7 +158,7 @@ export function resolveWeightFromPercent(weightField: string, estimated1RM: numb
 // en la literatura de VBT (González-Badillo, Jovanović & Flanagan), no una
 // medición individual. Se usa como ancla para extrapolar el 1RM a partir del
 // perfil carga-velocidad REAL del cliente, no de una curva poblacional genérica.
-export const DEFAULT_MVT = 0.2 // m/s
+export const DEFAULT_MVT = 0.2 // m/s (valor por defecto de estimateVelocityProfile; los parámetros por ejercicio están en lib/vbt.ts)
 
 export interface VelocityPoint { weight: number; velocity: number }
 
@@ -207,24 +207,23 @@ export function estimateVelocityProfile(rawPoints: VelocityPoint[], mvt = DEFAUL
   return { oneRM: oneRM > 0 ? round(oneRM) : null, slope: Math.round(b * 10) / 10, points: n }
 }
 
-/** % de caída de velocidad de una serie frente a la primera de ese ejercicio
- * en la sesión — para cortar la serie por fatiga neuromuscular (VBT). */
+/** % de caída de velocidad de una serie frente a la primera de ese ejercicio con la misma carga en la sesión. Es solo
+ * la diferencia entre dos velocidades apuntadas; los colores 10 % / 20 % de la pantalla son una guía orientativa. */
 export function velocityLossPct(currentVelocity: number, firstVelocity: number): number | null {
   if (!firstVelocity || firstVelocity <= 0 || !currentVelocity) return null
   return Math.round((1 - currentVelocity / firstVelocity) * 1000) / 10
 }
 
+/** Cambio máximo de carga que se sugiere por velocidad, en % de la carga prevista. Un dato malo no debe mover mucho el plan. */
+export const VBT_CAMBIO_MAX_PCT = 10
+
 /**
- * Autorregulación por velocidad: compara el 1RM estimado por velocidad DE HOY
- * (con las series que ya lleva hechas en esta sesión) contra su mejor 1RM por
- * velocidad de sesiones anteriores. Si hoy sale claramente por debajo, el
- * sistema nervioso no está respondiendo igual que otros días — mejor bajar el
- * peso de las series que quedan que forzar la carga prescrita a una velocidad
- * que no le corresponde hoy. Si sale por encima, hay margen para apretar más.
- * Umbral del 10%: por debajo de eso es ruido de medición normal, no fatiga
- * real (el propio error de estimar 1RM por regresión ya anda por ese orden).
- * Mismo formato de salida que getSuggestedWeightChange para reusar el mismo
- * badge en la UI.
+ * Sugerencia de ajustar la carga a partir de cómo sale hoy el 1RM estimado por velocidad frente a tu referencia de
+ * sesiones anteriores. Es orientativa: se apoya en dos estimaciones con sus errores, así que por debajo del 10 % de
+ * diferencia no se sugiere nada y el cambio propuesto nunca pasa del `VBT_CAMBIO_MAX_PCT` % de la carga. Quien llama
+ * debe pasar null si alguna de las dos estimaciones no cumple los criterios de calidad (lib/vbt.ts → perfilVbt).
+ * No afirma por qué hay diferencia (fatiga, sueño…): solo que hoy sale distinta. Mismo formato que
+ * getSuggestedWeightChange para reusar el mismo badge.
  */
 export function getVbtSuggestedWeightChange(
   todayOneRM: number | null,
@@ -235,13 +234,14 @@ export function getVbtSuggestedWeightChange(
   const diffPct = Math.round(((todayOneRM - historicalBestOneRM) / historicalBestOneRM) * 100)
   const weight = nextWeight || 0
   if (Math.abs(diffPct) < 10) {
-    return { pct: 0, label: 'Velocidad normal para ti — mantener', color: '#6366f1', direction: 'hold', deltaKg: 0 }
+    return { pct: 0, label: 'Sin diferencia clara con tu referencia por velocidad', color: '#6366f1', direction: 'hold', deltaKg: 0 }
   }
   const direction = diffPct < 0 ? 'down' : 'up'
-  const deltaKg = weight ? Math.round(Math.abs(weight * (diffPct / 100)) * 2) / 2 : 0
+  const cambioPct = Math.min(Math.abs(diffPct), VBT_CAMBIO_MAX_PCT)
+  const deltaKg = weight ? Math.round(weight * (cambioPct / 100) * 2) / 2 : 0
   const label = direction === 'down'
-    ? `SNC fatigado hoy (${diffPct}%) — bajar${deltaKg ? ` ${deltaKg}kg` : ' peso'}`
-    : `Vas rápido hoy (+${diffPct}%) — puedes subir${deltaKg ? ` ${deltaKg}kg` : ''}`
+    ? `Hoy sales ${Math.abs(diffPct)} % por debajo de tu referencia por velocidad — valora bajar${deltaKg ? ` hasta ${deltaKg} kg` : ''} (orientativo)`
+    : `Hoy sales ${diffPct} % por encima de tu referencia por velocidad — podrías subir${deltaKg ? ` hasta ${deltaKg} kg` : ''} (orientativo)`
   const color = direction === 'down' ? '#ef4444' : '#22c55e'
   return { pct: diffPct, label, color, direction, deltaKg }
 }

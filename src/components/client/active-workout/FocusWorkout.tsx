@@ -10,6 +10,7 @@ import { RirTargetChip } from './RirTargetChip'
 import { useSwipe } from '../../../lib/swipe'
 import { SyncBadge } from '../client-view/SyncStatus'
 import { RIR_OPTIONS, getSuggestedWeightChange, getTargetRangeLabel, esPesoKg, velocityLossPct, tracksVelocity } from '../../../lib/strength'
+import { leerVelocidad } from '../../../lib/vbt'
 import { SelectorTipoSerie } from './SelectorTipoSerie'
 import { TIPOS_SERIE, letraTipo, type TipoSerie } from '../../../lib/tipoSerie'
 import { escalaEsfuerzo, etiquetaEsfuerzo, preguntaEsfuerzo, valorEnEscala } from '../../../lib/escalaEsfuerzo'
@@ -110,15 +111,17 @@ export function FocusWorkout(p: Props) {
   })()
   const [weight, setWeight] = useState(cur.weight || lastWeight)
   const [reps, setReps] = useState(cur.reps)
-  const [velInput, setVelInput] = useState(cur.velocity !== undefined ? String(cur.velocity) : '')
+  const [velInput, setVelInput] = useState(cur.velocity !== undefined ? String(cur.velocity).replace('.', ',') : '')
   const [velOpen, setVelOpen] = useState(false)
+  const [velError, setVelError] = useState('')
   const [showMore, setShowMore] = useState(false)
   const [showExtras, setShowExtras] = useState(false)
   useEffect(() => {
     setWeight(cur.weight || lastWeight)
     setReps(cur.reps)
-    setVelInput(cur.velocity !== undefined ? String(cur.velocity) : '')
+    setVelInput(cur.velocity !== undefined ? String(cur.velocity).replace('.', ',') : '')
     setVelOpen(false)
+    setVelError('')
     setShowMore(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.ri, p.si])
@@ -163,15 +166,19 @@ export function FocusWorkout(p: Props) {
     return undefined
   })()
   const lossPct = cur.velocity !== undefined && firstVelocity !== undefined ? velocityLossPct(cur.velocity, firstVelocity) : null
-  const commitVelocity = () => {
-    const num = parseFloat(velInput.replace(',', '.'))
-    const v = isNaN(num) || num <= 0 ? undefined : Math.round(num * 100) / 100
-    setVelInput(v !== undefined ? String(v) : '')
-    if (v !== cur.velocity) p.onSetVelocity(p.ri, p.si, v)
+  // Misma validación que en la vista normal (lib/vbt). Devuelve false si lo escrito no vale: se enseña por qué, no se
+  // toca lo guardado y no se cambia de serie ni se marca HECHO hasta corregirlo o vaciarlo.
+  const commitVelocity = (): boolean => {
+    const r = leerVelocidad(velInput)
+    if (!r.ok) { setVelError(r.error); return false }
+    setVelError('')
+    setVelInput(r.valor !== undefined ? String(r.valor).replace('.', ',') : '')
+    if (r.valor !== cur.velocity) p.onSetVelocity(p.ri, p.si, r.valor)
+    return true
   }
   // iOS Safari no quita el foco del campo al tocar un botón, y sin blur no hay
   // guardado: HECHO y el cambio de serie/ejercicio guardan lo pendiente antes.
-  const select = (ri: number, si: number) => { commitVelocity(); p.onSelect(ri, si) }
+  const select = (ri: number, si: number) => { if (commitVelocity()) p.onSelect(ri, si) }
 
   const firstUndone = (ri: number) => {
     const s = p.sets[ri] || {}
@@ -398,15 +405,18 @@ export function FocusWorkout(p: Props) {
             </div>
 
             {tracksVelocity(ex) && (ex.isMain || velOpen || cur.velocity !== undefined ? (
+              <>
               <div className="mx-4 mt-4 flex items-center justify-center gap-2">
                 <Gauge className="w-4 h-4 text-muted" />
                 <label htmlFor="focus-velocity" className="text-[11px] font-bold uppercase tracking-wider text-muted">Velocidad (m/s)</label>
-                <input id="focus-velocity" type="number" inputMode="decimal" step="0.01" value={velInput} placeholder="0,45"
-                  onChange={e => setVelInput(e.target.value)} onBlur={commitVelocity}
+                <input id="focus-velocity" type="text" inputMode="decimal" autoComplete="off" value={velInput} placeholder="0,45" aria-invalid={!!velError}
+                  onChange={e => { setVelInput(e.target.value); setVelError('') }} onBlur={commitVelocity}
                   onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
                   className="w-20 text-center text-sm font-semibold py-1.5 rounded-xl border border-border bg-card outline-none focus:border-accent tabular-nums" />
                 {lossPct !== null && lossPct > 0.5 && <span className="text-xs font-bold text-warn">−{lossPct}%</span>}
               </div>
+              {velError && <p role="alert" className="mx-4 mt-1.5 text-center text-xs text-warn">{velError}</p>}
+              </>
             ) : (
               <div className="mx-4 mt-3 flex justify-center">
                 <button onClick={() => setVelOpen(true)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted py-1.5 px-3 rounded-full bg-bg-alt">
@@ -417,7 +427,7 @@ export function FocusWorkout(p: Props) {
 
             {/* Marcar hecha */}
             <div className="px-4 mt-5">
-              <button onClick={() => { commitVelocity(); p.onToggle(p.ri, p.si, weight, reps) }}
+              <button onClick={() => { if (commitVelocity()) p.onToggle(p.ri, p.si, weight, reps) }}
                 className={`w-full flex items-center justify-center gap-2 py-5 rounded-3xl font-bold text-lg active:scale-[0.98] transition-all ${
                   cur.done ? 'bg-bg-alt text-muted border border-border' : 'bg-ink text-white shadow-lg'
                 }`} style={{ minHeight: '64px' }}>
