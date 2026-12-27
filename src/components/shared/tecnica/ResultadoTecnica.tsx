@@ -8,7 +8,7 @@ const PUNTO: Record<EstadoComprobacion, string> = { ok: 'bg-ok', aviso: 'bg-warn
 
 // El resultado: el vídeo con el cuerpo y la barra dibujados y, al lado (debajo en el móvil), los números en directo.
 export function ResultadoTecnica({ a, src, tam, nombre, onGuardar, onRepetir }: {
-  a: Analisis; src: string; tam: { w: number; h: number }; nombre: string; onGuardar: () => Promise<boolean>; onRepetir: () => void
+  a: Analisis; src: string; tam: { w: number; h: number }; nombre: string; onGuardar?: () => Promise<boolean>; onRepetir: () => void
 }) {
   const video = useRef<HTMLVideoElement>(null), lienzo = useRef<HTMLCanvasElement>(null)
   const [i, setI] = useState(0)
@@ -109,8 +109,8 @@ export function ResultadoTecnica({ a, src, tam, nombre, onGuardar, onRepetir }: 
         </ul>
         {cerrada && <p className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold ${consejo.estado === 'ok' ? 'bg-ok/10 text-ok' : 'bg-warn/10 text-warn'}`}>{consejo.texto}</p>}
         <div className="space-y-2 pt-1">
-          <button type="button" disabled={guardado === 'guardando' || guardado === 'si'} onClick={async () => { setGuardado('guardando'); setGuardado(await onGuardar() ? 'si' : 'error') }} className="w-full py-3 rounded-2xl bg-ink text-white text-sm font-bold disabled:opacity-60">
-            {guardado === 'si' ? 'Guardado ✓ (solo lo ves tú)' : guardado === 'guardando' ? 'Guardando…' : 'Guardar análisis'}</button>
+          {onGuardar && <button type="button" disabled={guardado === 'guardando' || guardado === 'si'} onClick={async () => { setGuardado('guardando'); setGuardado(await onGuardar() ? 'si' : 'error') }} className="w-full py-3 rounded-2xl bg-ink text-white text-sm font-bold disabled:opacity-60">
+            {guardado === 'si' ? 'Guardado ✓ (solo lo ves tú)' : guardado === 'guardando' ? 'Guardando…' : 'Guardar análisis'}</button>}
           {guardado === 'error' && <p role="alert" className="text-xs text-warn">No se ha podido guardar. Vuelve a probar.</p>}
           {fichero
             ? <button type="button" onClick={bajar} className="w-full py-3 rounded-2xl border border-accent text-accent text-sm font-bold flex items-center justify-center gap-2"><Download className="w-4 h-4" /> Descargar el vídeo</button>

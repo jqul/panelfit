@@ -19,6 +19,8 @@ import { getYTId, parseSet, NextSetInfo, MOLESTIA_EMOJI } from './active-workout
 import { SesionLibre } from './active-workout/SesionLibre'
 import { RestTimer } from './active-workout/RestTimer'
 import { VideoFeedbackButton } from './active-workout/VideoFeedbackButton'
+import { AnalizarMiSerie } from './active-workout/AnalizarMiSerie'
+import { tecnicaParaCliente } from '../../lib/tecnica/tipos'
 import { TempoWidget } from './active-workout/TempoWidget'
 import { SetRow } from './active-workout/SetRow'
 import { ResumenEjercicio } from './active-workout/ResumenEjercicio'
@@ -837,7 +839,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
           <RequiredVideoUpload trainerMode={trainerMode} videoUploaded={logs[`ex_${dayKey}_r${ri}`]?.videoEjecucion}
             uploading={uploadingVideoRi === ri} onUpload={(f) => uploadExerciseVideo(ri, f)} />
         )}
-        {trainerId && !trainerMode && <div className="px-4"><VideoFeedbackButton exerciseName={ex.name} clientId={plan.clientId} trainerId={trainerId} /></div>}
+        {trainerId && !trainerMode && <div className="px-4 flex flex-wrap items-center gap-2"><VideoFeedbackButton exerciseName={ex.name} clientId={plan.clientId} trainerId={trainerId} />{tecnicaParaCliente(plan, ex.name) && <AnalizarMiSerie ejercicio={ex.name} />}</div>}
         {ex.tempo && <TempoWidget tempo={ex.tempo} />}
       </div>
     )
@@ -1093,8 +1095,9 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
               {/* Vídeo-feedback asíncrono — pedirle al entrenador que revise una
                   ejecución; no aplica cuando es el propio entrenador quien graba */}
               {trainerId && !trainerMode && expandedHistory === ri && (
-                <div className="px-4 mb-3">
+                <div className="px-4 mb-3 flex flex-wrap items-center gap-2">
                   <VideoFeedbackButton exerciseName={ex.name} clientId={plan.clientId} trainerId={trainerId} />
+                  {tecnicaParaCliente(plan, ex.name) && <AnalizarMiSerie ejercicio={ex.name} />}
                 </div>
               )}
 

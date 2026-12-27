@@ -27,9 +27,10 @@ async function duracionReal(v: HTMLVideoElement): Promise<number> {
 
 // Analizar la técnica de una serie en vídeo (lib/tecnica). Se marca el tramo, se toca el disco y todo se calcula en
 // este dispositivo. `cargar` trae el vídeo: hace falta el fichero entero para poder ir fotograma a fotograma.
+// Sin `onGuardar` es el cliente analizando su propia serie: no se guarda nada y el aviso lo deja claro.
 export function AnalizarTecnica({ cargar, ejercicio, onGuardar, onCerrar }: {
   cargar: () => Promise<Blob>; ejercicio: string
-  onGuardar: (a: AnalisisGuardado, ejercicio: string) => Promise<boolean>; onCerrar: () => void
+  onGuardar?: (a: AnalisisGuardado, ejercicio: string) => Promise<boolean>; onCerrar: () => void
 }) {
   const [tipo, setTipo] = useState<TipoLevantamiento | null>(() => levantamientoDe(ejercicio))
   const [src, setSrc] = useState<string | null>(null)
@@ -83,7 +84,7 @@ export function AnalizarTecnica({ cargar, ejercicio, onGuardar, onCerrar }: {
       <div className="flex items-center gap-3 px-5 py-4 border-b border-border flex-shrink-0">
         <div className="flex-1 min-w-0">
           <p className="font-serif font-bold text-lg truncate">📐 {ejercicio || 'Analizar técnica'}</p>
-          <p className="text-[11px] text-muted">Beta · medidas aproximadas, orientativas. El vídeo se analiza en este dispositivo.</p>
+          <p className="text-[11px] text-muted">Beta · medidas aproximadas, orientativas{onGuardar ? "" : "; no sustituyen a tu entrenador"}. El vídeo se analiza en este dispositivo{onGuardar ? "" : " y no se guarda ni se envía"}.</p>
         </div>
         <button type="button" onClick={onCerrar} aria-label="Cerrar" className="p-2.5 rounded-xl hover:bg-bg-alt text-muted"><X className="w-4 h-4" /></button>
       </div>
@@ -139,7 +140,7 @@ export function AnalizarTecnica({ cargar, ejercicio, onGuardar, onCerrar }: {
         </div>
         {a && video.current && src && (
           <ResultadoTecnica a={a} src={src} tam={tam} nombre={ejercicio || NOMBRE_LEVANTAMIENTO[a.tipo]} onRepetir={() => setA(null)}
-            onGuardar={() => onGuardar(aGuardar(a, localDateKey()), ejercicio || NOMBRE_LEVANTAMIENTO[a.tipo])} />
+            onGuardar={onGuardar && (() => onGuardar(aGuardar(a, localDateKey()), ejercicio || NOMBRE_LEVANTAMIENTO[a.tipo]))} />
         )}
       </div>
     </Modal>
