@@ -44,6 +44,13 @@ El panel estaba a 2 kB de su límite (293 de 295). Las pestañas que no hacen fa
 - Presupuesto del panel: **240 kB** (antes 295).
 - Efecto secundario: al cambiar cómo se reparten los trozos compartidos, el cliente pasa de 161,0 a 162,6 kB (sigue bajo sus 165).
 
+## Quinta pasada (2026-12-27): margen del cliente, de 0,1 a 3,8 kB
+
+Con las fotos y los vídeos de los ejercicios el cliente había quedado en 164,9 de 165 kB: el siguiente cambio habría roto el CI. La entrada compartida llevaba dentro la pantalla de acceso (`Auth`, 25 kB sin comprimir) y la de nueva contraseña (`ResetPassword`), que solo usa quien entra como entrenador. Ahora son trozos aparte (`lazy`, ya dentro del `Suspense` de `App`): los descargan solo quienes llegan a esas pantallas.
+
+- Landing y blog: 131,4 → **128,0** kB. Cliente: 164,9 → **161,2** kB. Entrenador: 232,9 → **229,5** kB. Presupuestos sin cambios (135 / 165 / 240).
+- Coste: un entrenador sin sesión descarga ~4 kB más (un trozo diferido) al ver la pantalla de acceso, con el aviso de carga de siempre mientras llega.
+
 ## Qué se hizo
 
 - **Tipografías alojadas en el propio dominio** (`public/fonts/`, 3 ficheros `.woff2` latinos, 81 kB en total, de Google Fonts con licencia SIL OFL): estaban en un `@import` del CSS que bloquea el pintado hasta bajar otra hoja de otro dominio, y cada visita enviaba la IP del visitante a Google. Ahora no hay ninguna conexión externa, las dos de la primera pantalla se precargan y el service worker las guarda (caché primero), así que también salen sin conexión. `font-display: swap`. Si se sustituye un fichero hay que cambiarle el nombre.
