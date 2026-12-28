@@ -19,8 +19,6 @@ import { ExerciseForm, formFrom, type FormState } from './exercises/ExerciseForm
 import { ExerciseCard } from './exercises/ExerciseCard'
 import { QuickAddExercise } from './exercises/QuickAddExercise'
 import { ImportExercises } from './exercises/ImportExercises'
-import { MovekitContext } from '../shared/movekitContexto'
-import { useMovekitEntrenador } from '../../hooks/useMovekitEntrenador'
 
 export type { CustomTag, CustomEsp } from './exercises/classification'
 
@@ -44,13 +42,7 @@ interface Props {
 const PAGE_SIZE = 60
 const chipCls = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap flex-shrink-0 transition-all ${on ? 'bg-ink text-white border-ink' : 'border-border text-muted hover:border-accent'}`
 
-/** Los vídeos de MoveKit (uso personal) solo se activan si el perfil de este entrenador lo pide: ver lib/imagenesMovekit.ts. */
-export function ExercisesTab(props: Props) {
-  const movekit = useMovekitEntrenador(props.trainerId)
-  return <MovekitContext.Provider value={movekit}><ExercisesTabInterna {...props} /></MovekitContext.Provider>
-}
-
-function ExercisesTabInterna({ exercises, archived, trainerId, clients, initialSearch = '', onAdd, onUpdate, onDelete, onArchive, onRestore, onImport }: Props) {
+export function ExercisesTab({ exercises, archived, trainerId, clients, initialSearch = '', onAdd, onUpdate, onDelete, onArchive, onRestore, onImport }: Props) {
   const [search, setSearch]       = useState(initialSearch)
   const [chip, setChip]           = useState<Chip>('todos')
   const [filterCat, setFilterCat] = useState('')
