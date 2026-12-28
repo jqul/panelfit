@@ -6,6 +6,10 @@
     {
       "source": "/(.*)",
       "headers": [{ "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }]
+    },
+    {
+      "source": "/ejercicios/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]

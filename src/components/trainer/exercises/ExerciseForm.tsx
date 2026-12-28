@@ -96,7 +96,7 @@ export function ExerciseForm({ initial, trainerId, title, origen, useCount, uso,
           : <p className="text-xs text-muted">Escribe un nombre o elige grupo muscular para ver el pictograma</p>}
       </div>
       {/* Lo que verá el cliente en la ficha del ejercicio (según el nombre): sin foto fiable no sale nada */}
-      <ImagenEjercicio nombre={form.name} leyenda="Así lo verá tu cliente en su ficha. Son fotos orientativas: tus indicaciones mandan." />
+      <ImagenEjercicio nombre={form.name} leyenda="Así lo verá tu cliente en su ficha. Es una imagen orientativa: tus indicaciones mandan." />
 
       <div>
         <label htmlFor="ejercicio-nombre" className="block text-xs font-semibold text-muted mb-1">Nombre *</label>

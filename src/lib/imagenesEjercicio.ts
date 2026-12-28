@@ -1,4 +1,4 @@
-// Fotos de ejercicios: las de free-exercise-db (https://github.com/yuhonas/free-exercise-db, licencia Unlicense =
+// Imágenes de ejercicios: maniquíes 3D propios de la app (public/ejercicios) y, donde no hay, fotos. Las fotos son las de free-exercise-db (https://github.com/yuhonas/free-exercise-db, licencia Unlicense =
 // dominio público, sin obligación de atribución). Cada ejercicio trae dos fotos: posición inicial y final.
 //
 // Se sirven desde jsDelivr fijadas a una versión concreta del repositorio, para que no cambien (ni desaparezcan) sin
@@ -15,8 +15,20 @@ export function claveNombre(nombre: string): string {
   return nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
-/** Las dos fotos del ejercicio (inicio y final) de free-exercise-db. */
+// Los maniquíes 3D comparten el mismo buscador que las fotos: su id lleva este prefijo. Así cualquier pantalla que enseñe
+// la primera imagen de `urlsImagen` como miniatura los enseña sin saber que existen.
+const PREFIJO_MANIQUI = 'maniqui:'
+export const esManiqui = (id: string) => id.startsWith(PREFIJO_MANIQUI)
+
+/**
+ * Las dos imágenes del ejercicio. Foto de free-exercise-db: posición inicial y final. Maniquí: la miniatura fija (~2,5 kB)
+ * y la animada (~100 kB, solo para la ficha), servidas desde nuestro dominio.
+ */
 export function urlsImagen(id: string): [string, string] {
+  if (esManiqui(id)) {
+    const base = `/ejercicios/${encodeURIComponent(id.slice(PREFIJO_MANIQUI.length))}`
+    return [`${base}.webp`, `${base}-anim.webp`]
+  }
   const carpeta = encodeURIComponent(id)
   return [`${BASE}/${carpeta}/0.jpg`, `${BASE}/${carpeta}/1.jpg`]
 }
@@ -25,6 +37,14 @@ export function urlsImagen(id: string): [string, string] {
 export function construirIndice(porId: Record<string, string[]>): Map<string, string> {
   const indice = new Map<string, string>()
   for (const [id, nombres] of Object.entries(porId)) for (const n of nombres) indice.set(claveNombre(n), id)
+  return indice
+}
+
+/** Índice nombre → imagen: el maniquí si el ejercicio lo tiene y, si no, su foto. */
+export function construirIndiceConManiquies(fotos: Record<string, string[]>, porFoto: Record<string, string>, porNombre: Record<string, string | null>): Map<string, string> {
+  const indice = construirIndice(fotos)
+  for (const [nombre, foto] of indice) if (porFoto[foto] && !(nombre in porNombre)) indice.set(nombre, PREFIJO_MANIQUI + porFoto[foto])
+  for (const [nombre, maniqui] of Object.entries(porNombre)) if (maniqui) indice.set(claveNombre(nombre), PREFIJO_MANIQUI + maniqui)
   return indice
 }
 

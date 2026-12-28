@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Plus, Trash2, ChevronDown, ChevronUp, Copy, Video, Star, GripVertical, Timer, Info, Pencil, BatteryLow, Layers, Dumbbell, Flame, Link2, Gauge, Target } from 'lucide-react'
 import { normalizeRirTarget, RIR_PRESETS } from '../../lib/rirTarget'
 import { useCustomPeriodizationBlocks, PeriodizationBlock } from '../../lib/periodizationBlocks'
+import { MiniaturaPlan } from './exercises/MiniaturaBiblioteca'
 import { BlockManager } from './training-plan-editor/BlockManager'
 import { gruposDeSemanas, grupoDeSemana } from '../../lib/gruposSemanas'
 import { OBJETIVOS_BLOQUE, objetivoPorNombre, type ObjetivoBloque } from '../../lib/mesociclo'
@@ -560,6 +561,7 @@ export function TrainingPlanEditor({
 
                                 {/* Nombre */}
                                 <div className="flex items-center gap-2 min-w-0 pr-2">
+                                  {!ytId && ex.kind !== 'run' && ex.kind !== 'libre' && <MiniaturaPlan nombre={ex.name} />}
                                   <input value={ex.name}
                                     onChange={e => { e.stopPropagation(); updateExercise(activeWeek, di, ri, { name: e.target.value }) }}
                                     onClick={e => e.stopPropagation()}
