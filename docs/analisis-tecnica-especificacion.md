@@ -83,21 +83,27 @@ probar nada, y no se retocan con las series de validación** (si hay que cambiar
 1. **Profundidad.** Por repetición: ángulo del codo (hombro–codo–muñeca) en su punto más bajo. Cuenta como «llega» si es
    **≤ 90°** (valor de partida, a confirmar con las grabaciones de prueba antes de fijarlo). Se informa de cuántas repeticiones
    llegan.
-2. **Cadera cae o sube.**
-   - *Referencia inicial:* la línea hombro–tobillo en la posición **de arriba** (brazos extendidos) de la primera repetición
-     de la serie; esa es la línea «recta» de esa persona en esa serie.
-   - *Medida:* distancia de la cadera a esa línea, medida perpendicular a ella, como **% de la longitud del tronco**
-     (hombro–cadera en la misma posición de referencia). Se toma el **máximo de la desviación suavizada** durante la
-     repetición. Signo: hacia el suelo = **cae**; hacia arriba = **sube**.
-   - *Umbral de aviso (valor de partida, a confirmar antes de fijarlo):* **10 %** del tronco, en cualquiera de los dos sentidos.
-   - *No es fiable si:* la cadera o el tobillo no son visibles, la cámara no está de lado, o no hay posición de arriba clara
-     en la primera repetición: en esos casos no se emite señal.
+2. **Cadera cae o sube.** Se mide **en cada fotograma** contra la línea de ese mismo fotograma, así el desplazamiento de toda la
+   persona por el encuadre (o un giro leve de la cámara) no cuenta como desviación:
+   - *Distancia del fotograma:* `d(f)` = distancia de la cadera a la línea hombro–tobillo **de ese fotograma**, medida
+     perpendicular a la línea y **con signo** (hacia el suelo = positiva = «cae»; hacia arriba = negativa = «sube»), dividida
+     por la longitud hombro–cadera **de ese mismo fotograma** (así no depende del tamaño en pantalla ni de la distancia).
+   - *Valor de referencia:* `d_ref` = la mediana de `d(f)` en la **posición de arriba** (brazos extendidos) de la primera
+     repetición de la serie. Es la forma «recta» de esa persona (nadie tiene una cadera exactamente sobre la línea).
+   - *Desviación de la repetición:* el **máximo en valor absoluto** de `d(f) − d_ref`, con `d` suavizada, durante esa
+     repetición. Se expresa en **% del tronco**.
+   - *Umbral de aviso (valor de partida, a confirmar antes de fijarlo):* **10 %**, en cualquiera de los dos sentidos.
+   - *No es fiable si:* la cadera, el hombro o el tobillo no son visibles, la cámara no está de lado, o no hay posición de
+     arriba clara en la primera repetición: en esos casos no se emite señal.
+   - *Qué queda sin cubrir:* un giro de la persona hacia la cámara cambia las distancias proyectadas; se rechaza la toma si la
+     anchura de hombros aparente cambia más de lo tolerable (umbral a fijar con las grabaciones de prueba).
 
 **Fuera del piloto (a propósito):** codos que se abren (necesita grabar de frente: segundo ángulo), nota global, cualquier
 m/s, comparaciones entre personas y cualquier otro ejercicio. Cada una entrará solo con su propio piloto.
 
-**Decisión del entrenador (pendiente):** ¿flexión de rodillas, estándar o ambas? ¿Es el ejercicio más útil para empezar? Si no,
-se elige otro con los mismos criterios (angular, sin escala, fácil de etiquetar a mano).
+**Decidido:** piloto solo con **flexión estándar**; la de rodillas se valida aparte, con su propia referencia corporal. Queda
+por confirmar (sección 10) que es el ejercicio más útil para empezar; si no, se elige otro con los mismos criterios (angular,
+sin escala, fácil de etiquetar a mano).
 
 ## 6. Cómo se validan las señales del piloto (exploratorio, antes de enseñarlas al cliente)
 
@@ -117,8 +123,12 @@ Se define **antes de probar**, para no ajustar el criterio al resultado.
 
 - **Criterio de aceptación por señal (propuesta), con tres indicadores a la vez, no solo el acuerdo:**
   - **Acuerdo global** con el etiquetado ≥ 90 %.
-  - **Falsos avisos** (repeticiones que el entrenador etiquetó como correctas y el analizador marcó como fallo) ≤ 10 %.
-  - **Avisos no detectados** (repeticiones con fallo etiquetado que el analizador no marcó) ≤ 10 %.
+  - **Falsos avisos** = repeticiones que el analizador marcó como fallo **entre** las etiquetadas como correctas por el
+    entrenador. ≤ 10 %.
+  - **Avisos no detectados** = repeticiones que el analizador no marcó **entre** las etiquetadas como fallo por el entrenador.
+    ≤ 10 %.
+  - En el informe se da siempre el recuento completo (por ejemplo «3 de 52 correctas marcadas por error; 4 de 21 con fallo no
+    detectadas»), no solo el porcentaje.
   - Además, **ninguna persona ni ningún móvil por debajo del 80 %** de acuerdo.
   - Si en la muestra hay **menos de 20 repeticiones con fallo etiquetado** de una señal, su tasa de avisos no detectados no es
     concluyente y la señal **no se aprueba**: hay que reunir más series con ese fallo (se pueden provocar a propósito).
