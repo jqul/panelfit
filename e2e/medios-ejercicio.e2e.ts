@@ -52,6 +52,45 @@ test('el plan y la ficha enseñan el vídeo del entrenador con nombre accesible,
   await expect(reproductor).toHaveCount(0)
 })
 
+test('con el vídeo de YouTube (iframe de otro origen) se entra y se sale con el teclado sin que el foco escape del diálogo', async ({ page, fake }) => {
+  seedWorld(fake, { clientHasAccount: true, clientConsented: true })
+  conVideos(fake)
+  await preparar(page)
+  // Un iframe de otro origen con dos controles dentro, como el reproductor real: sus teclas no llegan al documento de la app
+  await page.route('https://www.youtube-nocookie.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body><button id="a">uno</button><button id="b">dos</button></body></html>' }))
+  await entrarComoCliente(page)
+  await page.getByRole('button', { name: 'Entreno', exact: true }).click()
+  await page.getByRole('button', { name: /^Ver ejercicios de DÍA A/ }).click()
+  await page.getByRole('button', { name: 'Ver vídeo de Remo con barra' }).click()
+  const reproductor = page.getByRole('dialog', { name: 'Remo con barra' })
+  await expect(reproductor.locator('iframe')).toBeVisible()
+  const marco = () => page.frames().find(f => /youtube-nocookie\.com/.test(f.url()))!
+  await expect.poll(() => page.frames().some(f => /youtube-nocookie\.com/.test(f.url()))).toBe(true)
+
+  // Dónde está el foco: dentro del diálogo (o dentro del iframe, que es un elemento del diálogo), nunca en la página de debajo
+  const dentro = () => reproductor.evaluate(el => el.contains(document.activeElement))
+  const enIframe = () => marco().evaluate(() => document.activeElement?.id ?? '')
+  const visto = new Set<string>()
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab')
+    expect(await dentro()).toBe(true)
+    const id = await enIframe()
+    if (id) visto.add(id)
+  }
+  // El recorrido hacia delante pasó por los dos controles del iframe: se puede entrar y se sale de él
+  expect([...visto].sort()).toEqual(['a', 'b'])
+  visto.clear()
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Shift+Tab')
+    expect(await dentro()).toBe(true)
+    const id = await enIframe()
+    if (id) visto.add(id)
+  }
+  expect([...visto].sort()).toEqual(['a', 'b'])
+  await page.keyboard.press('Escape')
+  await expect(reproductor).toHaveCount(0)
+})
+
 test('un fichero de vídeo se carga solo al pedirlo, sin autoarranque obligatorio, y si falla da salida', async ({ page, fake }) => {
   seedWorld(fake, { clientHasAccount: true, clientConsented: true })
   conVideos(fake)
