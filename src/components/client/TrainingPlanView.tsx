@@ -4,7 +4,7 @@ import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Play, Dumbbell, Info
 import { TrainingPlan, TrainingLogs } from '../../types'
 import { usePrefetchActiveWorkout } from './ActiveWorkoutLazy'
 import { useSesionEnCurso } from './SesionEnCurso'
-import { VideoModal } from './VideoModal'
+import { MiniaturaEjercicio } from './MiniaturaEjercicio'
 import { CalculadoraDiscos } from './CalculadoraDiscos'
 import { DEFAULT_SERIES_TYPES, type SeriesTypeDef } from '../trainer/training-plan-editor/seriesTypesData'
 import { getEffectiveWeekIdx } from '../../lib/planWeek'
@@ -25,11 +25,6 @@ interface Props {
 }
 
 const diaCorto = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-
-function getYTId(url: string) {
-  const m = url?.match(/(?:youtu\.be\/|v=|embed\/)([a-zA-Z0-9_-]{11})/)
-  return m ? m[1] : null
-}
 
 // ── Modal info tipo de serie ──────────────────────────────
 function SeriesTypeInfoModal({ type, onClose }: { type: SeriesTypeDef; onClose: () => void }) {
@@ -65,7 +60,6 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
   // El entreno se abre en ClientView (SesionEnCurso): así sigue abierto, en la barra, aunque se cambie de pestaña
   const sesionEnCurso = useSesionEnCurso()
   const [openDays, setOpenDays] = useState<Record<string, boolean>>({})
-  const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [seriesInfoModal, setSeriesInfoModal] = useState<SeriesTypeDef | null>(null)
   const [calcWeight, setCalcWeight] = useState<number | null>(null)
 
@@ -92,7 +86,6 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
 
   return (
     <div className="pb-24">
-      {videoUrl && <VideoModal url={videoUrl} onClose={() => setVideoUrl(null)} />}
       {seriesInfoModal && <SeriesTypeInfoModal type={seriesInfoModal} onClose={() => setSeriesInfoModal(null)} />}
       {calcWeight !== null && (
         <CalculadoraDiscos pesoObjetivo={calcWeight} onClose={() => setCalcWeight(null)} />
@@ -226,7 +219,6 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                       {warmupExercises && warmupExercises.length > 0 && (
                         <div className="space-y-1.5">
                           {warmupExercises.map((ex: any, ei: number) => {
-                            const ytId = ex.videoUrl ? getYTId(ex.videoUrl) : null
                             return (
                               <div key={ei} className="flex items-center gap-2.5 bg-white/70 rounded-xl px-3 py-2.5 border border-accent/20">
                                 <div className="w-5 h-5 rounded-full bg-accent/10 flex items-center justify-center text-[11px] font-bold text-accent flex-shrink-0">
@@ -237,12 +229,7 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                                   {ex.sets && <p className="text-xs text-muted">{resumenSeries(ex)}{ex.weight ? ` · ${ex.weight}` : ''}</p>}
                                   {ex.comment && <p className="text-xs text-gray-400 italic mt-0.5">"{ex.comment}"</p>}
                                 </div>
-                                {ytId && (
-                                  <button onClick={() => setVideoUrl(ex.videoUrl)}
-                                    className="w-12 h-8 rounded-lg overflow-hidden flex-shrink-0 border border-accent/30 active:scale-95 transition-transform">
-                                    <img src={`https://img.youtube.com/vi/${ytId}/default.jpg`} className="w-full h-full object-cover" alt="" />
-                                  </button>
-                                )}
+                                <MiniaturaEjercicio ex={ex} tam="md" className="border border-accent/30" />
                               </div>
                             )
                           })}
@@ -262,7 +249,6 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                   <div className="divide-y divide-border">
                     {day.exercises.map((ex, ri) => {
                       const log = logs[`ex_${dayKey}_r${ri}`]
-                      const ytId = ex.videoUrl ? getYTId(ex.videoUrl) : null
                       const seriesTypeId = ex.seriesType || 'normal'
                       const seriesMeta = allSeriesTypes.find(s => s.id === seriesTypeId)
                       const showSeriesType = seriesTypeId !== 'normal' && seriesMeta
@@ -322,13 +308,8 @@ export function TrainingPlanView({ plan, logs, seriesTypes, clientId, view = 'se
                               )}
                             </div>
 
-                            {/* Miniatura video */}
-                            {ytId && (
-                              <button onClick={() => setVideoUrl(ex.videoUrl!)}
-                                className="w-12 h-8 rounded-lg overflow-hidden flex-shrink-0 border border-border active:scale-95 transition-transform">
-                                <img src={`https://img.youtube.com/vi/${ytId}/default.jpg`} className="w-full h-full object-cover" alt="" />
-                              </button>
-                            )}
+                            {/* Miniatura: vídeo del entrenador, o la foto orientativa si no hay */}
+                            <MiniaturaEjercicio ex={ex} tam="md" className="border border-border" />
                           </div>
                         </div>
                       )

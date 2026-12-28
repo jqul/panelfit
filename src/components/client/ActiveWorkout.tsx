@@ -4,7 +4,7 @@ import { resolverPesoDia, unidadPeso, ayudaPeso } from '../../lib/pesoMancuerna'
 import { kg } from '../../lib/formatoKg'
 import {
   MoreHorizontal, Trophy,
-  Plus, Dumbbell, Flame, X, CheckCircle2, Repeat
+  Plus, Flame, X, CheckCircle2, Repeat
 } from 'lucide-react'
 import { DayPlan, TrainingPlan, TrainingLogs, LogSet, Sustitucion } from '../../types'
 import { CalculadoraDiscos } from './CalculadoraDiscos'
@@ -16,7 +16,8 @@ import { marcaDeReferencia, textoOrigen } from '../../lib/marcaRM'
 import { sendPush } from '../../lib/usePushNotifications'
 import { avisoFinSesion } from '../../lib/avisoEntrenador'
 import { compressVideo } from '../../lib/videoCompress'
-import { getYTId, parseSet, NextSetInfo, MOLESTIA_EMOJI } from './active-workout/utils'
+import { parseSet, NextSetInfo, MOLESTIA_EMOJI } from './active-workout/utils'
+import { MiniaturaEjercicio } from './MiniaturaEjercicio'
 import { SesionLibre } from './active-workout/SesionLibre'
 import { RestTimer } from './active-workout/RestTimer'
 import { VideoFeedbackButton } from './active-workout/VideoFeedbackButton'
@@ -933,7 +934,6 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
           const allDone = Array.from({ length: totalExSets }, (_, si) => exSets[si]?.done).every(Boolean)
           const record = isNewRecord(ri)
           const prevSets = getPrevSets(ri)
-          const ytId = ex.videoUrl ? getYTId(ex.videoUrl) : null
           const restSecs = ex.restSets ?? (ex.isMain ? (plan.restMain || 180) : (plan.restAcc || 90))
           const hideRest = ex.hideRest || ex.kind === 'run'
           const restMin = Math.floor(restSecs / 60)
@@ -969,16 +969,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
           return (
             <div key={ri} className="border-b border-border/60 pb-1">
               <div className="flex items-center gap-2.5 px-4 pt-3 pb-1">
-                {ytId ? (
-                  <a href={ex.videoUrl} target="_blank" rel="noreferrer"
-                    className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0">
-                    <img src={`https://img.youtube.com/vi/${ytId}/default.jpg`} className="w-full h-full object-cover" alt="" />
-                  </a>
-                ) : (
-                  <div className="w-8 h-8 rounded-lg bg-bg-alt flex items-center justify-center flex-shrink-0">
-                    <Dumbbell className="w-4 h-4 text-muted" />
-                  </div>
-                )}
+                <MiniaturaEjercicio ex={ex} tam="sm" pictograma />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setFichaRi(ri)} aria-label={`Ficha de ${ex.name}`}
