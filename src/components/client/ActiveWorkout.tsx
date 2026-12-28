@@ -9,7 +9,8 @@ import {
 import { DayPlan, TrainingPlan, TrainingLogs, LogSet, Sustitucion } from '../../types'
 import { CalculadoraDiscos } from './CalculadoraDiscos'
 import { supabase } from '../../lib/supabase'
-import { estimate1RM, parsePercentWeight, resolveWeightFromPercent, estimateVelocityProfile, VelocityPoint, getVbtSuggestedWeightChange, getTargetRangeLabel, tracksVelocity } from '../../lib/strength'
+import { estimate1RM, parsePercentWeight, resolveWeightFromPercent, getVbtSuggestedWeightChange, getTargetRangeLabel, tracksVelocity } from '../../lib/strength'
+import { perfilVbt, puntosCargaVelocidad } from '../../lib/vbt'
 import { etiquetaSerie, precargarBackoff, resumenSeries } from '../../lib/backoff'
 import { marcaDeReferencia, textoOrigen } from '../../lib/marcaRM'
 import { sendPush } from '../../lib/usePushNotifications'
@@ -328,6 +329,10 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     setSets(prev => ({ ...prev, [ri]: { ...prev[ri], [si]: { ...prev[ri][si], velocity } } }))
     const key = `ex_${dayKey}_r${ri}`
     const currentLogs = logsRef.current
+    // En el modo foco se escribe antes de marcar HECHO: hasta entonces queda en pantalla y se guarda al marcar la serie
+    // (toggleSet). Solo se escribe ya si la serie está hecha o si es editar una velocidad que ya estaba guardada.
+    const yaGuardada = currentLogs[key]?.sets?.[si]?.velocity !== undefined
+    if (!setsRef.current[ri]?.[si]?.done && !yaGuardada) return
     const existingSet = currentLogs[key]?.sets?.[si] || { weight: '', reps: '' }
     onLogsChange({
       ...currentLogs,
@@ -410,32 +415,12 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     return entries.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit)
   }, [plan, logs])
 
-  // Perfil carga-velocidad de un ejercicio (VBT): recopila las parejas (peso,
-  // velocidad) registradas para ese ejercicio y ajusta la recta que estima el
-  // 1RM por velocidad — mismo patrón que getBest1RMFromLogs. `dateFilter`
-  // permite pedir solo las de hoy (autorregulación dentro de la sesión) o solo
-  // las de antes de hoy (referencia histórica) en vez de todo el historial.
+  // Perfil carga-velocidad de un ejercicio (VBT) con la velocidad que el cliente apunta a mano. Solo estima en los levantamientos
+  // con parámetro propio y cuando los datos pasan los criterios de calidad (lib/vbt.ts). `dateFilter` pide solo las de hoy
+  // (comparación dentro de la sesión) o solo las de antes de hoy (referencia histórica) en vez de todo el historial.
   const getVelocityProfileFromLogs = useCallback((
     exName: string, logsData: TrainingLogs, dateFilter?: { only?: string; exclude?: string }
-  ) => {
-    const points: VelocityPoint[] = []
-    plan.weeks.forEach((week, wi) => {
-      week.days.forEach((d, di) => {
-        d.exercises.forEach((planEx, ei) => {
-          if (planEx.name.toLowerCase() !== exName.toLowerCase()) return
-          const log = logsData[`ex_w${wi}_d${di}_r${ei}`]
-          if (!log?.dateDone) return
-          if (dateFilter?.only && log.dateDone !== dateFilter.only) return
-          if (dateFilter?.exclude && log.dateDone === dateFilter.exclude) return
-          Object.values(log.sets || {}).forEach(s => {
-            const w = parseFloat(s.weight) || 0
-            if (w > 0 && s.velocity) points.push({ weight: w, velocity: s.velocity })
-          })
-        })
-      })
-    })
-    return estimateVelocityProfile(points)
-  }, [plan])
+  ) => perfilVbt(exName, puntosCargaVelocidad(plan, logsData, exName, { solo: dateFilter?.only, excluir: dateFilter?.exclude })), [plan])
 
   // Qué serie viene después de la que se acaba de marcar — para el HUD de
   // descanso ("modo tarima"): misma serie siguiente del mismo ejercicio si
@@ -518,7 +503,8 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
       const st = updated[ri][i]
       setsData[i] = {
         weight: st?.weight || '', reps: st?.reps || '',
-        ...(st?.rir !== undefined ? { rir: st.rir } : {}), ...(st?.velocity !== undefined ? { velocity: st.velocity } : {}),
+        ...(st?.rir !== undefined ? { rir: st.rir } : {}), ...(st?.velocity !== undefined && !(i === si && !newDone) ? { velocity: st.velocity } : {}), // una serie desmarcada no deja su velocidad en el registro (alimentaría el perfil); en pantalla se conserva por si se vuelve a marcar
+       
         ...(st?.timeSec !== undefined ? { timeSec: st.timeSec } : {}), ...(st?.distanceM !== undefined ? { distanceM: st.distanceM } : {}),
         ...(st?.isTest ? { isTest: true } : {}), ...(st?.tipo ? { tipo: st.tipo } : {}),
       }
@@ -827,7 +813,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
         {(pctTarget || vProfile?.oneRM || !(ex.hideRest || ex.kind === 'run')) && (
           <div className="mx-4 text-xs text-muted space-y-1">
             {pctTarget && marca && <p className="text-accent font-semibold">{ex.weight} ≈ {pctTarget}kg ({textoOrigen(marca)})</p>}
-            {vProfile?.oneRM && <p style={{ color: 'var(--color-accent)' }} className="font-semibold">⚡ 1RM real de hoy (por velocidad): ~{vProfile.oneRM}kg</p>}
+            {vProfile?.oneRM && <p style={{ color: 'var(--color-accent)' }} className="font-semibold">⚡ 1RM estimado por tu velocidad (orientativo): ~{vProfile.oneRM}kg</p>}
             {!(ex.hideRest || ex.kind === 'run') && <p>Descanso: {Math.floor(restSecs / 60) > 0 ? `${Math.floor(restSecs / 60)}min ` : ''}{restSecs % 60 > 0 ? `${restSecs % 60}s` : ''}</p>}
           </div>
         )}
@@ -1016,11 +1002,11 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
                   })()}
                   {velocityProfile?.oneRM && (
                     <p className="text-[11px] font-semibold mt-0.5" style={{ color: 'var(--color-accent)' }}>
-                      ⚡ 1RM real de hoy (por velocidad): ~{velocityProfile.oneRM}kg
+                      ⚡ 1RM estimado por tu velocidad (orientativo): ~{velocityProfile.oneRM}kg
                     </p>
                   )}
                   {vbtSuggestion && (
-                    <p className="text-[11px] font-bold mt-0.5" style={{ color: vbtSuggestion.color }} title="Compara el 1RM por velocidad de hoy con tu mejor referencia en sesiones anteriores">
+                    <p className="text-[11px] font-bold mt-0.5" style={{ color: vbtSuggestion.color }} title="Compara el 1RM estimado por velocidad de hoy con tu referencia de sesiones anteriores. Es orientativo: depende de cómo hayas medido la velocidad.">
                       🎯 {vbtSuggestion.label}
                     </p>
                   )}

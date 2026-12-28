@@ -130,12 +130,19 @@ describe('getVbtSuggestedWeightChange', () => {
   it('suggests lowering the load when today\'s velocity-1RM is well below the historical best', () => {
     const s = getVbtSuggestedWeightChange(90, 100, 80) // -10%
     expect(s?.direction).toBe('down')
-    expect(s?.deltaKg).toBeCloseTo(8, 1) // 10% of 80kg
+    expect(s?.deltaKg).toBeCloseTo(8, 1) // 10% of 80kg (el tope)
+    expect(s?.label).not.toMatch(/SNC|fatig/i) // no afirma la causa
   })
 
   it('suggests raising the load when today is well above the historical best', () => {
     const s = getVbtSuggestedWeightChange(115, 100, 80) // +15%
     expect(s?.direction).toBe('up')
+  })
+
+  it('nunca sugiere cambiar más del 10 % de la carga, por grande que sea la diferencia', () => {
+    expect(getVbtSuggestedWeightChange(50, 100, 80)?.deltaKg).toBe(8) // -50 % → solo 8 kg
+    expect(getVbtSuggestedWeightChange(200, 100, 80)?.deltaKg).toBe(8)
+    expect(getVbtSuggestedWeightChange(50, 100, 80)?.label).toMatch(/orientativo/)
   })
 
   it('holds within a 10% band — measurement noise, not real fatigue', () => {
