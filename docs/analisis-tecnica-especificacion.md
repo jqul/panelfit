@@ -70,17 +70,28 @@ Principio: validar **poco y bien** antes de ampliar. El piloto tiene **un ángul
 (cualitativas). No valida la velocidad de la barra ni el análisis con disco: que el piloto salga bien **no dice nada** de
 las herramientas de barra, y no se usará como argumento para enseñarlas.
 
-**Ejercicio:** flexión (de rodillas o estándar), sin barra ni disco: es lo más defendible con una cámara (las señales son
-angulares o proporcionales, no necesitan escala) y lo que los clientes hacen en casa.
+**Ejercicio:** **flexión estándar** (en el suelo, apoyo en manos y puntas de los pies), sin barra ni disco: es lo más defendible
+con una cámara (las señales son angulares o proporcionales, no necesitan escala) y lo que los clientes hacen en casa. **Una sola
+variante:** la **flexión de rodillas queda fuera** del piloto y se validará por separado, porque la línea hombro–tobillo no es su
+referencia corporal (el apoyo y la línea del cuerpo son otros: tocaría definir hombro–rodilla).
 
 **Ángulo de cámara:** uno solo, **de lado**.
 
-**Señales (dos):**
+**Señales (dos), con su definición cerrada. Estas definiciones y sus umbrales se escriben, con fecha, ANTES de etiquetar ni
+probar nada, y no se retocan con las series de validación** (si hay que cambiarlos, se valida de nuevo con series nuevas):
 
-1. **Profundidad:** ángulo de codo en el punto más bajo de cada repetición, y cuántas repeticiones llegan al umbral
-   objetivo (umbral por definir con las primeras grabaciones; se fija antes de validar, no después).
-2. **Cadera:** desviación de la cadera respecto a la línea hombro–tobillo, como % de la longitud del tronco, en cada
-   repetición (cae o sube).
+1. **Profundidad.** Por repetición: ángulo del codo (hombro–codo–muñeca) en su punto más bajo. Cuenta como «llega» si es
+   **≤ 90°** (valor de partida, a confirmar con las grabaciones de prueba antes de fijarlo). Se informa de cuántas repeticiones
+   llegan.
+2. **Cadera cae o sube.**
+   - *Referencia inicial:* la línea hombro–tobillo en la posición **de arriba** (brazos extendidos) de la primera repetición
+     de la serie; esa es la línea «recta» de esa persona en esa serie.
+   - *Medida:* distancia de la cadera a esa línea, medida perpendicular a ella, como **% de la longitud del tronco**
+     (hombro–cadera en la misma posición de referencia). Se toma el **máximo de la desviación suavizada** durante la
+     repetición. Signo: hacia el suelo = **cae**; hacia arriba = **sube**.
+   - *Umbral de aviso (valor de partida, a confirmar antes de fijarlo):* **10 %** del tronco, en cualquiera de los dos sentidos.
+   - *No es fiable si:* la cadera o el tobillo no son visibles, la cámara no está de lado, o no hay posición de arriba clara
+     en la primera repetición: en esos casos no se emite señal.
 
 **Fuera del piloto (a propósito):** codos que se abren (necesita grabar de frente: segundo ángulo), nota global, cualquier
 m/s, comparaciones entre personas y cualquier otro ejercicio. Cada una entrará solo con su propio piloto.
@@ -100,13 +111,19 @@ Se define **antes de probar**, para no ajustar el criterio al resultado.
 - **Resultados desglosados, nunca un único porcentaje:** una tabla por señal con el acuerdo con el etiquetado **por persona
   y por móvil** (más el total). Plantilla:
 
-  | Señal | Persona | Móvil | Repeticiones | Acuerdo | Falsos avisos | Avisos no vistos |
+  | Señal | Persona | Móvil | Repeticiones | Acuerdo | Falsos avisos | Avisos no detectados |
   | --- | --- | --- | --- | --- | --- | --- |
   | (por cada señal × persona × móvil) | | | | | | |
 
-- **Criterio de aceptación (propuesta):** acuerdo global ≥ 90 % en la señal **y** ninguna persona ni ningún móvil por debajo
-  de 80 %. Si un desglose falla, **se investiga, no se promedia**: una señal que falla con un móvil o con una persona
-  concreta no se muestra tal cual (se limita a lo que sí funciona o se descarta). Una señal aprobada no arrastra a la otra.
+- **Criterio de aceptación por señal (propuesta), con tres indicadores a la vez, no solo el acuerdo:**
+  - **Acuerdo global** con el etiquetado ≥ 90 %.
+  - **Falsos avisos** (repeticiones que el entrenador etiquetó como correctas y el analizador marcó como fallo) ≤ 10 %.
+  - **Avisos no detectados** (repeticiones con fallo etiquetado que el analizador no marcó) ≤ 10 %.
+  - Además, **ninguna persona ni ningún móvil por debajo del 80 %** de acuerdo.
+  - Si en la muestra hay **menos de 20 repeticiones con fallo etiquetado** de una señal, su tasa de avisos no detectados no es
+    concluyente y la señal **no se aprueba**: hay que reunir más series con ese fallo (se pueden provocar a propósito).
+  - Si un desglose falla, **se investiga, no se promedia**: una señal que falla con un móvil o con una persona concreta no se
+    muestra tal cual (se limita a lo que sí funciona o se descarta). Una señal aprobada no arrastra a la otra.
 - **Informe:** qué se midió, con cuántas series, personas y móviles, y qué quedó sin validar (ropa holgada, poca luz, distancia
   de la cámara…). Lo no validado se dice en pantalla (aviso de orientativo), no solo en el informe.
 
@@ -143,12 +160,13 @@ enseña** hasta tener validación específica de esas cifras (sección 11). Por 
 
 ## 10. Decisiones que necesito del entrenador
 
-1. ¿Flexión de rodillas, estándar o ambas para el piloto? ¿O prefieres otro ejercicio?
-2. ¿Apruebas la muestra exploratoria (30 series, 3 móviles, al menos 5 personas) y el criterio (≥ 90 % global y ≥ 80 % por
-   persona y por móvil), o los cambias?
-3. ¿Quién etiqueta las repeticiones de referencia y cuándo hay tiempo para grabar la muestra?
-4. ¿Se aloja el modelo del detector en nuestro almacenamiento para no depender de un tercero?
-5. ¿Quieres abrir ya también la validación de velocidad de barra (sección 11), o va después del piloto?
+1. ¿Flexión estándar como piloto (la de rodillas después, por separado)? ¿O prefieres otro ejercicio?
+2. ¿Apruebas la muestra exploratoria (30 series, 3 móviles, al menos 5 personas) y el criterio por señal (acuerdo ≥ 90 %, falsos
+   avisos ≤ 10 %, avisos no detectados ≤ 10 %, ≥ 80 % por persona y por móvil), o los cambias?
+3. ¿Confirmas los valores de partida de las definiciones (codo ≤ 90°, cadera 10 % del tronco) tras ver unas grabaciones de prueba?
+4. ¿Quién etiqueta las repeticiones de referencia y cuándo hay tiempo para grabar la muestra?
+5. ¿Se aloja el modelo del detector en nuestro almacenamiento para no depender de un tercero?
+6. ¿Quieres abrir ya también la validación de velocidad de barra (sección 11), o va después del piloto?
 
 ## 11. Si la prioridad es la velocidad de barra: validación aparte
 
