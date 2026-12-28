@@ -47,10 +47,19 @@ export const velocidadValida = (v: unknown): v is number => typeof v === 'number
  */
 export const MVT_POR_LEVANTAMIENTO: Partial<Record<TipoLevantamiento, number>> = { sentadilla: 0.3, banca: 0.2 }
 
-/** Levantamiento con parámetro de estimación, o null (carrera, curl, peso muerto, mancuernas, variantes…). */
+// Los umbrales solo valen para el levantamiento COMPETITIVO con barra. `levantamientoDe` (análisis por vídeo) es más amplio:
+// da por sentadilla «Sentadilla frontal» o «Sentadilla con pausa» y por banca «Press banca con agarre cerrado». Para estimar
+// por velocidad se exige el nombre exacto de la versión base (lista cerrada): ante la duda, mejor no estimar que estimar mal.
+const NOMBRES_SENTADILLA = /^(sentadilla|sentadilla con barra|sentadilla con barra \(back squat\)|sentadilla trasera|sentadilla trasera con barra|back squat|barbell back squat|squat|barbell squat)$/
+const NOMBRES_BANCA = /^(press (de )?banca|press (de )?banca plano|press (de )?banca con barra|press (de )?banca plano con barra|banca|banca plana|bench press|barbell bench press|flat bench press)$/
+
+/** Levantamiento con parámetro de estimación, o null (carrera, curl, peso muerto, mancuernas, variantes de cualquier tipo…). */
 export function levantamientoVbt(nombre: string): TipoLevantamiento | null {
+  const n = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
   const t = levantamientoDe(nombre)
-  return t && MVT_POR_LEVANTAMIENTO[t] !== undefined ? t : null
+  if (t === 'sentadilla' && NOMBRES_SENTADILLA.test(n)) return t
+  if (t === 'banca' && NOMBRES_BANCA.test(n)) return t
+  return null
 }
 
 // ── Qué series cuentan ──────────────────────────────────────

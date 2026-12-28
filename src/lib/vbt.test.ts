@@ -34,13 +34,28 @@ describe('leerVelocidad', () => {
 })
 
 describe('levantamientoVbt', () => {
-  it('solo sentadilla y banca con barra tienen parámetro; el resto no estima', () => {
-    expect(levantamientoVbt('Press banca pesado')).toBe('banca')
-    expect(levantamientoVbt('Sentadilla trasera')).toBe('sentadilla')
-    for (const n of ['Peso muerto', 'Curl de bíceps', 'Press banca con mancuernas', 'Press inclinado', 'Sentadilla búlgara', 'Remo con barra', 'Hip thrust']) expect(levantamientoVbt(n), n).toBeNull()
+  it('la versión base de sentadilla y banca con barra tiene parámetro', () => {
+    for (const n of ['Sentadilla', 'Sentadilla con barra', 'Sentadilla con barra (back squat)', 'Sentadilla trasera', 'Back squat', '  sentadilla  CON BARRA ']) expect(levantamientoVbt(n), n).toBe('sentadilla')
+    for (const n of ['Press banca', 'Press de banca', 'Press banca plano', 'Press de banca con barra', 'Bench press', 'press banca']) expect(levantamientoVbt(n), n).toBe('banca')
   })
+
+  it('las variantes NO estiman, aunque el análisis por vídeo las reconozca (sus umbrales no están validados)', () => {
+    const variantes = [
+      'Sentadilla frontal', 'Sentadilla frontal (front squat)', 'Sentadilla con pausa', 'Sentadilla zercher con barra', 'Sentadilla sobre la cabeza con barra',
+      'Sentadilla en caja', 'Sentadilla banco con barra', 'Sentadilla sumo', 'Sentadilla con lastrado', 'Sentadilla velocidad con barra',
+      'Sentadilla bajo barra con barra', 'Sentadilla completo con barra', 'Sentadilla trasera con pausa', 'Sentadilla / Banca / Militar',
+      'Press banca con agarre cerrado', 'Press banca cerrado', 'Press de banca con pausa', 'Press banca pesado', 'Press banca con mancuernas',
+      'Press banca inclinado', 'Press banca declinado', 'Press banca con tempo', 'Press banca con banda', 'Press banca con cadenas',
+    ]
+    for (const n of variantes) expect(levantamientoVbt(n), n).toBeNull()
+  })
+
   it('cada parámetro tiene un valor razonable', () => {
     for (const v of Object.values(MVT_POR_LEVANTAMIENTO)) { expect(v).toBeGreaterThan(0.1); expect(v).toBeLessThan(0.5) }
+  })
+
+  it('el resto de ejercicios no estima', () => {
+    for (const n of ['Peso muerto', 'Curl de bíceps', 'Press inclinado', 'Sentadilla búlgara', 'Remo con barra', 'Hip thrust', 'Prensa', '']) expect(levantamientoVbt(n), n).toBeNull()
   })
 })
 
