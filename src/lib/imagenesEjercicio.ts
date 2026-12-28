@@ -4,7 +4,8 @@
 // Se sirven desde jsDelivr fijadas a una versión concreta del repositorio, para que no cambien (ni desaparezcan) sin
 // que nos enteremos. No se copian a nuestro almacenamiento: son ~900 ejercicios x 2 fotos y nadie las necesita offline.
 // Importante: NO usar las imágenes ni los vídeos de MoveKit (previews.movekit.com): llevan marca de agua y su licencia
-// solo permite desarrollo y pruebas, no producción (solo sus datos son CC BY 4.0).
+// solo permite desarrollo y pruebas, no producción (solo sus datos son CC BY 4.0). Se retiró la integración entera; la
+// prueba e2e sin-movekit falla si alguna pantalla vuelve a pedirles algo.
 
 export const VERSION_IMAGENES = 'a304abf2afcf2d2e89db658431f2a1ae52b5ebf1'
 const BASE = `https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@${VERSION_IMAGENES}/exercises`

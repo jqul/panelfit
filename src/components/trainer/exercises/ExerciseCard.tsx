@@ -1,8 +1,6 @@
-import { useContext, useState, type ReactNode } from 'react'
-import { useIdImagen, useSlugMovekit } from '../../shared/ImagenEjercicio'
-import { MovekitContext } from '../../shared/movekitContexto'
+import { useState, type ReactNode } from 'react'
+import { useIdImagen } from '../../shared/ImagenEjercicio'
 import { urlsImagen } from '../../../lib/imagenesEjercicio'
-import { urlsMovekit } from '../../../lib/imagenesMovekit'
 import { Star, Pencil, Copy, Archive, ArchiveRestore, Trash2, Play } from 'lucide-react'
 import { ActionMenu } from '../../shared/ActionMenu'
 import { MuscleDiagram } from '../MuscleDiagram'
@@ -29,18 +27,16 @@ interface Props {
 }
 
 /**
- * Miniatura: el fotograma del vídeo de YouTube del entrenador si lo hay (lo suyo manda); si no, con los vídeos de MoveKit
- * activados (uso personal) su miniatura; si no, la foto del ejercicio (free-exercise-db) cuando el nombre tiene un cruce
- * fiable; y si tampoco, el pictograma del grupo muscular (con ▶ si tiene un vídeo propio).
+ * Miniatura: el fotograma del vídeo de YouTube del entrenador si lo hay (lo suyo manda); si no, la foto del ejercicio
+ * (free-exercise-db) cuando el nombre tiene un cruce fiable; y si tampoco, el pictograma del grupo muscular (con ▶ si
+ * tiene un vídeo propio).
  */
 function Thumb({ ex }: { ex: LibraryExercise }) {
   const first = ex.videos?.[0]
   const yt = first ? ytId(first.url) : null
-  const movekit = useContext(MovekitContext)
-  const slug = useSlugMovekit(!yt && movekit ? ex.name : undefined)
   const idFoto = useIdImagen(yt ? undefined : ex.name)
   const [rotas, setRotas] = useState<string[]>([])
-  const foto = [slug ? urlsMovekit(slug).poster : null, idFoto ? urlsImagen(idFoto)[0] : null].find(u => u && !rotas.includes(u)) ?? null
+  const foto = idFoto && !rotas.includes(urlsImagen(idFoto)[0]) ? urlsImagen(idFoto)[0] : null
   return (
     <div className="relative w-12 h-12 rounded-xl bg-bg-alt border border-border/60 flex items-center justify-center overflow-hidden flex-shrink-0">
       {yt
