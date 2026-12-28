@@ -9,6 +9,7 @@ import { FinishButton } from './FinishButton'
 import { RirTargetChip } from './RirTargetChip'
 import { useSwipe } from '../../../lib/swipe'
 import { SyncBadge } from '../client-view/SyncStatus'
+import { MiniaturaEjercicio } from '../MiniaturaEjercicio'
 import { RIR_OPTIONS, getSuggestedWeightChange, getTargetRangeLabel, esPesoKg, velocityLossPct, tracksVelocity } from '../../../lib/strength'
 import { leerVelocidad } from '../../../lib/vbt'
 import { SelectorTipoSerie } from './SelectorTipoSerie'
@@ -261,6 +262,11 @@ export function FocusWorkout(p: Props) {
           {/* Se cambia de ejercicio deslizando; estos botones solo quedan para lectores de pantalla y teclado. */}
           <button onClick={() => goEx(-1)} disabled={p.ri === 0} className="sr-only">Ejercicio anterior</button>
           <div className="flex-1 min-w-0 text-center">
+            {!sub && (
+              <div className="flex justify-center mb-2">
+                <MiniaturaEjercicio ex={ex} tam="lg" alTocar={p.onOpenFicha ? () => p.onOpenFicha!(p.ri) : undefined} etiquetaAlTocar={`Ver cómo se hace ${ex.name}`} />
+              </div>
+            )}
             <div className="flex items-center justify-center gap-2">
               <h2 className={`font-serif font-bold text-2xl leading-tight ${sub ? 'line-through text-muted text-lg' : ''}`}>
                 {p.onOpenFicha
