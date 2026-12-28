@@ -79,12 +79,20 @@ test('un fichero de vídeo se carga solo al pedirlo, sin autoarranque obligatori
   await expect(reproductor.getByRole('button', { name: 'Reintentar' })).toBeVisible()
   await expect(reproductor.getByRole('link', { name: 'Abrir en otra pestaña' })).toHaveAttribute('href', FICHERO)
 
+  // El foco no sale del diálogo ni tabulando hacia delante ni hacia atrás, y la página de debajo no se alcanza
+  const dentro = () => reproductor.evaluate(el => el.contains(document.activeElement))
+  for (let i = 0; i < 8; i++) { await page.keyboard.press('Tab'); expect(await dentro()).toBe(true) }
+  for (let i = 0; i < 8; i++) { await page.keyboard.press('Shift+Tab'); expect(await dentro()).toBe(true) }
+  expect(await page.evaluate(() => document.querySelectorAll('body > [inert]').length)).toBeGreaterThan(0)
+
   // Reintentar vuelve a pedirlo
   const antes = pedidos.length
   await reproductor.getByRole('button', { name: 'Reintentar' }).click()
   await expect.poll(() => pedidos.length).toBeGreaterThan(antes)
   await reproductor.getByRole('button', { name: 'Cerrar', exact: true }).first().click()
   await expect(reproductor).toHaveCount(0)
+  // Al cerrar, la página vuelve a ser alcanzable
+  expect(await page.evaluate(() => document.querySelectorAll('body [inert]').length)).toBe(0)
 })
 
 test('en la ficha el vídeo va primero y Escape cierra solo el vídeo, no la ficha', async ({ page, fake }) => {
@@ -106,9 +114,12 @@ test('en la ficha el vídeo va primero y Escape cierra solo el vídeo, no la fic
   await tarjeta.click()
   const video = page.getByRole('dialog').filter({ has: page.locator('iframe') })
   await expect(video.locator('iframe')).toBeVisible()
+  // Con el vídeo abierto, la ficha de debajo no es alcanzable (ni con el teclado ni con el lector de pantalla)
+  expect(await page.evaluate(() => document.querySelectorAll('body > [inert]').length)).toBeGreaterThan(0)
   await page.keyboard.press('Escape')
   await expect(video.locator('iframe')).toHaveCount(0)
   await expect(ficha).toBeVisible()
+  expect(await page.evaluate(() => document.querySelectorAll('body [inert]').length)).toBe(0)
   await expect(tarjeta).toBeFocused()
 })
 

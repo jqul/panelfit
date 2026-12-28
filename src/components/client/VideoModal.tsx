@@ -18,6 +18,7 @@ interface Props {
 export function VideoModal({ url, label, poster, onClose }: Props) {
   const v = clasificarVideo(url)
   const cerrarRef = useRef<HTMLButtonElement>(null)
+  const dialogoRef = useRef<HTMLDivElement>(null)
 
   // Escape cierra, el foco entra al diálogo y vuelve a quien lo abrió al cerrar
   useEffect(() => {
@@ -25,12 +26,43 @@ export function VideoModal({ url, label, poster, onClose }: Props) {
     cerrarRef.current?.focus()
     // En captura y cortando el evento: si el vídeo se abrió desde una ventana (la ficha), Escape cierra solo el vídeo
     const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    // El foco se queda dentro: Tab y Mayús+Tab dan la vuelta entre los controles del diálogo
+    const atrapar = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return
+      const raiz = dialogoRef.current
+      if (!raiz) return
+      const foco = Array.from(raiz.querySelectorAll<HTMLElement>('button, a[href], video[controls], [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !(el as HTMLButtonElement).disabled)
+      if (!foco.length) return
+      const primero = foco[0], ultimo = foco[foco.length - 1]
+      const activo = document.activeElement
+      if (!raiz.contains(activo)) { e.preventDefault(); primero.focus() }
+      else if (e.shiftKey && activo === primero) { e.preventDefault(); ultimo.focus() }
+      else if (!e.shiftKey && activo === ultimo) { e.preventDefault(); primero.focus() }
+    }
+    // Lo de debajo (la página y, si se abrió desde la ficha, la ficha) deja de ser alcanzable con el teclado y con
+    // el lector de pantalla. Cubre también el iframe de YouTube, cuyas teclas no se pueden interceptar desde aquí.
+    let raizPortal: HTMLElement | null = dialogoRef.current
+    while (raizPortal && raizPortal.parentElement !== document.body) raizPortal = raizPortal.parentElement
+    const bloqueados: Element[] = []
+    for (const hijo of Array.from(document.body.children)) {
+      if (hijo === raizPortal || hijo.hasAttribute('inert') || /^(SCRIPT|STYLE|LINK)$/.test(hijo.tagName)) continue
+      hijo.setAttribute('inert', '')
+      bloqueados.push(hijo)
+    }
     document.addEventListener('keydown', tecla, true)
-    return () => { document.removeEventListener('keydown', tecla, true); previo?.focus?.() }
+    document.addEventListener('keydown', atrapar, true)
+    return () => {
+      document.removeEventListener('keydown', tecla, true)
+      document.removeEventListener('keydown', atrapar, true)
+      // Solo se devuelve lo que se bloqueó aquí: así una ficha que ya estaba bloqueada por otro motivo no se toca
+      for (const el of bloqueados) el.removeAttribute('inert')
+      previo?.focus?.()
+    }
   }, [onClose])
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={label || 'Técnica del ejercicio'}
+    <div ref={dialogoRef} role="dialog" aria-modal="true" aria-label={label || 'Técnica del ejercicio'}
       className="fixed inset-0 z-[100] flex flex-col bg-black"
       style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
 
