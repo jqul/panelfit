@@ -1,8 +1,9 @@
 # Análisis de técnica por vídeo: especificación (Fase 4)
 
 Estado: **borrador para decidir**. No hay código nuevo en este documento. Su objetivo es fijar qué se puede afirmar,
-cómo se valida y qué hace falta para que el cliente vea resultados (el PR #242 está bloqueado hasta cumplir lo de la
-sección 9). Fecha: 2026-12-28.
+cómo se valida y qué hace falta para que el cliente vea resultados. Decisión de partida (2026-12-28): **empezar por análisis
+cualitativo de postura con un piloto mínimo**; la velocidad de barra **no** forma parte de ese piloto y, si es la prioridad,
+tiene su propia validación (sección 11). El PR #242 sigue bloqueado (sección 9). Fecha: 2026-12-28.
 
 ## 1. Qué existe hoy (lo que hay que tomar como punto de partida)
 
@@ -38,7 +39,7 @@ sección 9). Fecha: 2026-12-28.
 | Rol | Qué ve | Condición |
 | --- | --- | --- |
 | Entrenador | Todo (m/s, cm, ángulos, comprobaciones por repetición), marcado como **beta/sin validar** | Hoy |
-| Cliente | Solo señales **cualitativas por repetición** («los codos se abren desde la repetición 8», «la cadera cae al final»), **sin nota global y sin m/s**, con aviso de que es orientativo | Solo tras cumplir la sección 9 |
+| Cliente | Solo **señales cualitativas por repetición** que hayan pasado la validación del piloto, con aviso de que es orientativo. **Nunca nota global ni m/s** hasta que esas cifras tengan su propia validación específica | Tras cumplir la sección 9 |
 | Nadie | Cambios automáticos en el plan | Nunca |
 
 La **nota global** (p. ej. «86/100») es la cifra más fácil de malinterpretar: resume cosas distintas en un número sin
@@ -63,38 +64,51 @@ rango**, **cuándo no es fiable** y **cómo se validó**. Estado actual:
 Regla de lectura: las **razones y los ángulos** (pérdida de velocidad, ángulo de codo, proporciones) son más defendibles con
 una sola cámara que las **magnitudes absolutas** (m/s, cm), porque no necesitan escala.
 
-## 5. Primer ejercicio (empezar por uno solo)
+## 5. Piloto inicial: lo mínimo que se puede validar
 
-Criterio de elección: que sus señales sean **angulares o proporcionales** (sin escala), con definición clara y fácil de
-etiquetar a mano para validar. Candidatos, de más a menos defendible:
+Principio: validar **poco y bien** antes de ampliar. El piloto tiene **un ángulo de cámara y una o dos señales**, de postura
+(cualitativas). No valida la velocidad de la barra ni el análisis con disco: que el piloto salga bien **no dice nada** de
+las herramientas de barra, y no se usará como argumento para enseñarlas.
 
-1. **Flexión (de rodillas o estándar)**, sin barra ni disco. Señales: codos que se abren (ángulo brazo–tronco, mejor de
-   frente), cadera que cae o sube (desviación respecto a la línea hombro–tobillo, como % de la longitud del tronco) y
-   profundidad (ángulo de codo en el punto bajo; contador de repeticiones que llegan al umbral). Admite grabar la serie
-   **desde dos ángulos** (el de frente ve mejor los codos; el de lado, la cadera).
-2. Sentadilla con barra, de lado: ya existe, pero su parte más fuerte (velocidad) depende de la escala del disco; para el
-   cliente solo serían defendibles los ángulos.
-3. Press banca y peso muerto: dependen de la barra/disco y de más comprobaciones sin automatizar.
+**Ejercicio:** flexión (de rodillas o estándar), sin barra ni disco: es lo más defendible con una cámara (las señales son
+angulares o proporcionales, no necesitan escala) y lo que los clientes hacen en casa.
 
-**Propuesta: flexión.** Es lo más defendible, no exige material y es un ejercicio que los clientes hacen en casa. **Decisión
-del entrenador (pendiente):** ¿es el ejercicio que más les importa a sus clientes para empezar? Si no, se elige otro con los
-mismos criterios.
+**Ángulo de cámara:** uno solo, **de lado**.
 
-## 6. Cómo se valida (antes de enseñarlo al cliente)
+**Señales (dos):**
 
-Se define **antes de probar**, para no ajustar el criterio al resultado. Cifras **propuestas** (a aprobar por el entrenador;
-no son resultados):
+1. **Profundidad:** ángulo de codo en el punto más bajo de cada repetición, y cuántas repeticiones llegan al umbral
+   objetivo (umbral por definir con las primeras grabaciones; se fija antes de validar, no después).
+2. **Cadera:** desviación de la cadera respecto a la línea hombro–tobillo, como % de la longitud del tronco, en cada
+   repetición (cae o sube).
 
-- **Muestra:** al menos 30 series reales por ejercicio, de varias personas, con **al menos 3 modelos de móvil**, luz buena y
-  mala, ropa ajustada y holgada, y los dos ángulos recomendados.
-- **Verdad de referencia:** etiquetado manual por un entrenador, repetición a repetición (¿alcanzó la profundidad?, ¿se abrieron
-  los codos?, ¿cayó la cadera?), hecho **sin ver** lo que dijo el analizador. Para velocidad: comparar con un velocímetro
-  de referencia (sensor lineal) en una muestra menor.
-- **Criterio de aceptación (propuesta):** acuerdo con el etiquetado ≥ 90 % por repetición en cada señal cualitativa, y en
-  velocidad un error medio ≤ 0,05 m/s con sesgo no sistemático. Una señal que no llegue **no se muestra** (solo se muestran
-  las que pasan; una señal aprobada no arrastra a las demás).
-- **Informe:** se publica qué se midió, con cuántas series, y qué quedó sin validar (p. ej. ropa holgada, poca luz, cámara
-  a más de 3 m).
+**Fuera del piloto (a propósito):** codos que se abren (necesita grabar de frente: segundo ángulo), nota global, cualquier
+m/s, comparaciones entre personas y cualquier otro ejercicio. Cada una entrará solo con su propio piloto.
+
+**Decisión del entrenador (pendiente):** ¿flexión de rodillas, estándar o ambas? ¿Es el ejercicio más útil para empezar? Si no,
+se elige otro con los mismos criterios (angular, sin escala, fácil de etiquetar a mano).
+
+## 6. Cómo se validan las señales del piloto (exploratorio, antes de enseñarlas al cliente)
+
+Se define **antes de probar**, para no ajustar el criterio al resultado.
+
+- **Muestra (umbrales exploratorios, no garantía estadística):** 30 series reales, grabadas con **3 modelos de móvil** y
+  de **varias personas** (propuesta: al menos 5), con luz buena y mala y ropa ajustada y holgada. 30 series de pocas
+  personas sirven para **detectar problemas**, no para afirmar que funciona para cualquiera: el informe lo dirá así.
+- **Verdad de referencia:** etiquetado manual por un entrenador, repetición a repetición (¿llegó a la profundidad?, ¿cayó la
+  cadera?), hecho **sin ver** lo que dijo el analizador.
+- **Resultados desglosados, nunca un único porcentaje:** una tabla por señal con el acuerdo con el etiquetado **por persona
+  y por móvil** (más el total). Plantilla:
+
+  | Señal | Persona | Móvil | Repeticiones | Acuerdo | Falsos avisos | Avisos no vistos |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | (por cada señal × persona × móvil) | | | | | | |
+
+- **Criterio de aceptación (propuesta):** acuerdo global ≥ 90 % en la señal **y** ninguna persona ni ningún móvil por debajo
+  de 80 %. Si un desglose falla, **se investiga, no se promedia**: una señal que falla con un móvil o con una persona
+  concreta no se muestra tal cual (se limita a lo que sí funciona o se descarta). Una señal aprobada no arrastra a la otra.
+- **Informe:** qué se midió, con cuántas series, personas y móviles, y qué quedó sin validar (ropa holgada, poca luz, distancia
+  de la cámara…). Lo no validado se dice en pantalla (aviso de orientativo), no solo en el informe.
 
 ## 7. Condiciones de toma y cuándo rechazar
 
@@ -114,21 +128,44 @@ fiabilidad sin cambiar nada del algoritmo.
   incluido en la exportación y el borrado RGPD). El análisis no cambia eso.
 - `LogSet.velocity` es **solo entrada manual** (VBT). El análisis por vídeo no escribe ahí.
 
-## 9. Condiciones para desbloquear el PR #242 (análisis para el cliente)
+## 9. El PR #242 sigue bloqueado: condiciones para tocarlo
 
-Hoy el #242 mostraría al cliente la nota y los m/s. Se desbloquea cuando se cumpla **todo** esto:
+Hoy el #242 enseñaría al cliente la **nota global y los m/s** de sentadilla, banca y peso muerto con barra. Eso **no se
+enseña** hasta tener validación específica de esas cifras (sección 11). Por tanto:
 
-1. Esta especificación aprobada, con el primer ejercicio elegido (sección 5).
-2. Para ese ejercicio, las señales que se enseñen han **pasado la validación** (sección 6) y solo se enseñan esas.
-3. El #242 se adapta: **sin nota global y sin m/s** para el cliente; señales cualitativas por repetición; aviso «orientativo»;
-   rechazo explícito de tomas malas (sección 7); guía de colocación.
-4. La activación sigue siendo por cliente y decidida por el entrenador, y nada se guarda ni se envía por defecto.
-5. Se informa de lo que queda sin validar.
+1. El #242 **no se fusiona** en su forma actual. Para desbloquearlo hay que **quitarle la nota global y los m/s para el
+   cliente** y limitarlo a señales cualitativas que hayan pasado su validación.
+2. Las señales del piloto (flexión) **no existen aún en el analizador** (hoy solo analiza sentadilla, banca y peso muerto con
+   barra): hace falta código nuevo, de postura sin barra. Por eso lo más probable es que el #242 se **rehaga** sobre ese
+   módulo en lugar de arreglarse; se decidirá cuando el piloto pase.
+3. La activación sigue siendo por cliente y decidida por el entrenador, y nada se guarda ni se envía por defecto.
+4. Se informa de lo que queda sin validar.
 
 ## 10. Decisiones que necesito del entrenador
 
-1. ¿Flexión como primer ejercicio, u otro?
-2. ¿Aprobáis las cifras de validación de la sección 6 (30 series, 3 móviles, ≥ 90 % de acuerdo, ≤ 0,05 m/s), o las cambiáis?
-3. ¿Quién etiqueta las repeticiones de referencia (el entrenador) y cuándo hay tiempo para grabar la muestra?
+1. ¿Flexión de rodillas, estándar o ambas para el piloto? ¿O prefieres otro ejercicio?
+2. ¿Apruebas la muestra exploratoria (30 series, 3 móviles, al menos 5 personas) y el criterio (≥ 90 % global y ≥ 80 % por
+   persona y por móvil), o los cambias?
+3. ¿Quién etiqueta las repeticiones de referencia y cuándo hay tiempo para grabar la muestra?
 4. ¿Se aloja el modelo del detector en nuestro almacenamiento para no depender de un tercero?
-5. ¿El cliente verá solo señales cualitativas (propuesta), o también alguna cifra (p. ej. pérdida de velocidad) cuando esté validada?
+5. ¿Quieres abrir ya también la validación de velocidad de barra (sección 11), o va después del piloto?
+
+## 11. Si la prioridad es la velocidad de barra: validación aparte
+
+La velocidad de barra por vídeo es **otro problema** (depende de la escala y de seguir bien el disco) y no se valida con
+la flexión. Si es la primera prioridad, se hace una validación propia, **con un velocímetro de referencia**:
+
+- **Ejercicio:** press banca o sentadilla con barra, **un solo levantamiento** primero. Propuesta: **banca** (la barra se
+  mueve poco en horizontal y es más fácil de grabar de lado); la sentadilla después.
+- **Referencia:** un velocímetro de barra (encoder lineal) que el entrenador pueda conseguir prestado, grabando **a la vez**
+  que el vídeo, en las mismas series.
+- **Diseño:** series con **cargas repartidas** (ligera, media y pesada), varias personas y 3 móviles; mismo tamaño mínimo
+  exploratorio (30 series). Se compara la velocidad media de la fase concéntrica **repetición a repetición**.
+- **Qué se mira:** sesgo y error por repetición, **desglosado por carga, persona y móvil**, y acuerdo de los límites (Bland–Altman),
+  no solo la media. Criterio de aceptación a aprobar por el entrenador antes de empezar (propuesta inicial: error medio
+  absoluto ≤ 0,05 m/s sin sesgo sistemático; es una propuesta, no un resultado).
+- **Escala:** el análisis actual supone un disco de 45 cm. **No todos los discos miden eso** (hay discos de hierro más
+  pequeños): la validación debe incluir discos de distintos tamaños o exigir y comprobar el tamaño del disco.
+- **Mientras no pase:** los m/s del vídeo siguen siendo «velocidad relativa en esta grabación», solo para el entrenador, y no
+  alimentan el 1RM por velocidad ni ninguna sugerencia (el VBT manual usa solo lo que el cliente apunta).
+- Es **independiente** del piloto de postura: ninguno bloquea al otro, pero ninguno valida al otro.
