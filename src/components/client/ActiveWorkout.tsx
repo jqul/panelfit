@@ -26,6 +26,8 @@ import { SetRow } from './active-workout/SetRow'
 import { ResumenEjercicio } from './active-workout/ResumenEjercicio'
 import { RunSets } from './active-workout/RunSets'
 import { PrAlert } from './active-workout/PrAlert'
+import { AvisoDeshacer } from './active-workout/AvisoDeshacer'
+import { restaurarFila, restaurarLog, sigueVigente, type PuntoDeshacer } from '../../lib/deshacerSerie'
 import { DayTestsCard } from './active-workout/DayTestsCard'
 import { WorkoutHeader } from './active-workout/WorkoutHeader'
 import { FinishWorkoutModal } from './active-workout/FinishWorkoutModal'
@@ -238,6 +240,23 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
   const [fichaRi, setFichaRi] = useState<number | null>(null)
   const historialEjercicios = useMemo(() => fichaRi === null ? [] : historialPorEjercicio(logs, plan), [fichaRi, logs, plan])
   const [prAlert, setPrAlert] = useState<{ name: string; oneRM: number; weight: number; reps: number; deltaKg: number | null } | null>(null)
+  // «Deshacer» de la última serie marcada: solo se puede deshacer la última y el aviso se va solo a los 6 s. Guarda cómo
+  // estaban la fila y el registro, y qué descanso y qué récord salieron de ese marcado para quitarlos al deshacer.
+  const [deshacer, setDeshacer] = useState<(PuntoDeshacer<Record<number, SetState>, TrainingLogs[string]> & {
+    timer: NonNullable<typeof restTimer> | null; pr: NonNullable<typeof prAlert> | null
+  }) | null>(null)
+  const [deshecho, setDeshecho] = useState(false)
+  const marcados = useRef(0)
+  useEffect(() => {
+    if (!deshacer) return
+    const t = setTimeout(() => setDeshacer(cur => (cur?.id === deshacer.id ? null : cur)), 6000)
+    return () => clearTimeout(t)
+  }, [deshacer?.id])
+  useEffect(() => {
+    if (!deshecho) return
+    const t = setTimeout(() => setDeshecho(false), 2500)
+    return () => clearTimeout(t)
+  }, [deshecho])
   const [sessionRpe, setSessionRpe] = useState<number | null>(null)
   const [sessionRpeHalf, setSessionRpeHalf] = useState(false)
   const startTime = useRef(inicio ?? Date.now())
@@ -479,6 +498,8 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     const today = localDateKey()
     const prev = setsRef.current
     const wasDone = prev[ri]?.[si]?.done
+    const logAntes = logsRef.current[`ex_${dayKey}_r${ri}`]
+    const backoffAntes = backoffAuto.current[ri]
 
     // Se computa fuera de la función actualizadora de setSets: React puede
     // invocar esa función durante el render, así que no debe disparar
@@ -512,14 +533,18 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     }
 
     setSets(updated)
-    onLogsChange({ ...logsRef.current, [key]: { ...logsRef.current[key], sets: setsData, done: allDone, dateDone: today, ...(ex.pesoPorLado ? { porLado: true } : {}) } })
+    const logDespues = { ...logsRef.current[key], sets: setsData, done: allDone, dateDone: today, ...(ex.pesoPorLado ? { porLado: true } : {}) }
+    onLogsChange({ ...logsRef.current, [key]: logDespues })
 
     // Iniciar timer de descanso solo si no tiene hideRest (en carrera la
     // recuperación es andando una distancia, no una cuenta atrás)
+    let timer: NonNullable<typeof restTimer> | null = null
     if (newDone && !ex.hideRest && ex.kind !== 'run') {
       const restSecs = ex.restSets ?? (ex.isMain ? (plan.restMain || 180) : (plan.restAcc || 90))
-      setRestTimer({ secs: restSecs, next: getNextSetInfo(ri, si, updated[ri], prev) })
+      timer = { secs: restSecs, next: getNextSetInfo(ri, si, updated[ri], prev) }
+      setRestTimer(timer)
     }
+    let pr: NonNullable<typeof prAlert> | null = null
 
     // Detección de récord en tiempo real (1RM estimado) — solo al marcar
     // la serie como hecha, no al desmarcarla.
@@ -527,17 +552,38 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
       const rm = estimate1RM(parseFloat(weight) || 0, parseInt(reps) || 0)
       const prevBest = getBest1RMFromLogs(ex.name, logsRef.current)
       if (rm > 0 && rm > prevBest) {
-        setPrAlert({
+        pr = {
           name: ex.name,
           oneRM: Math.round(rm * 10) / 10,
           weight: parseFloat(weight) || 0,
           reps: parseInt(reps) || 0,
           deltaKg: prevBest > 0 ? Math.round((rm - prevBest) * 10) / 10 : null,
-        })
+        }
+        setPrAlert(pr)
         setTimeout(() => setPrAlert(null), 3800)
       }
     }
+
+    // Solo se ofrece deshacer al marcar; desmarcar ya es el gesto contrario
+    setDeshecho(false)
+    setDeshacer(newDone ? { id: ++marcados.current, ri, si, filaAntes: prev[ri], filaDespues: updated[ri], logAntes, logDespues, backoffAntes, timer, pr } : null)
   }, [day, dayKey, onLogsChange, plan, getBest1RMFromLogs, getNextSetInfo])
+
+  // Devuelve la serie recién marcada a como estaba: fila de series, registro guardado, bajadas del top set, descanso y
+  // récord que salieron de ese marcado. Si en medio se tocó algo de ese ejercicio, no se deshace (el aviso ya se habrá ido).
+  const deshacerUltima = useCallback(() => {
+    const p = deshacer
+    if (!p) return
+    setDeshacer(null)
+    const key = `ex_${dayKey}_r${p.ri}`
+    if (!sigueVigente(p, setsRef.current[p.ri], logsRef.current[key])) return
+    setSets(prev => restaurarFila(prev, p))
+    onLogsChange(restaurarLog(logsRef.current, key, p, { sets: {}, done: false }))
+    if (p.backoffAntes === undefined) delete backoffAuto.current[p.ri]; else backoffAuto.current[p.ri] = p.backoffAntes
+    setRestTimer(cur => (cur === p.timer ? null : cur))
+    setPrAlert(cur => (cur === p.pr ? null : cur))
+    setDeshecho(true)
+  }, [deshacer, dayKey, onLogsChange])
 
   const addSet = (ri: number) => {
     const { numReps } = parseSet(day.exercises[ri].sets)
@@ -862,6 +908,9 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
             restSecs={ex ? ex.restSets ?? (ex.isMain ? (plan.restMain || 180) : (plan.restAcc || 90)) : undefined} />
         )
       })()}
+      <AvisoDeshacer deshecho={deshecho} onDeshacer={deshacerUltima}
+        serie={deshacer && sigueVigente(deshacer, sets[deshacer.ri], logs[`ex_${dayKey}_r${deshacer.ri}`])
+          ? { id: deshacer.id, nombre: day.exercises[deshacer.ri]?.name ?? 'ejercicio', numero: deshacer.si + 1 } : null} />
       {prAlert && <PrAlert exerciseName={prAlert.name} oneRM={prAlert.oneRM} weight={prAlert.weight} reps={prAlert.reps} deltaKg={prAlert.deltaKg} />}
 
       {view === 'foco' ? (
