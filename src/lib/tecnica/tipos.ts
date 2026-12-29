@@ -20,6 +20,10 @@ export function levantamientoDe(nombre: string): TipoLevantamiento | null {
   return null
 }
 
+/** ¿Se le ofrece al cliente analizar este ejercicio en su móvil? Solo si el entrenador lo activó en su plan y es uno de los tres que sabemos medir. */
+export const tecnicaParaCliente = (plan: { tecnicaCliente?: boolean } | null | undefined, ejercicio: string): boolean =>
+  !!plan?.tecnicaCliente && levantamientoDe(ejercicio) !== null
+
 /** Lo que se guarda en la tabla analisis_tecnica (privada del entrenador salvo que la comparta): números, nunca el vídeo. */
 export interface RepGuardada { n: number; nota: number; velocidad: number; recorrido: number; pausa?: number; aviso?: string }
 export interface AnalisisGuardado { fecha: string; tipo: TipoLevantamiento; reps: RepGuardada[] }

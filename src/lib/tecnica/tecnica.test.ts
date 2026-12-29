@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { seguirDisco, seguimientoFiable } from './disco'
 import { analizarSerie, aGuardar, notaHasta, peorAviso, type Analisis } from './analisis'
 import { enDirecto } from './pintar'
-import { avisoPrincipal, levantamientoDe, resumenAnalisis, type Barra, type Cuerpo, type PuntoCuerpo } from './tipos'
+import { avisoPrincipal, levantamientoDe, resumenAnalisis, tecnicaParaCliente, type Barra, type Cuerpo, type PuntoCuerpo } from './tipos'
 
 describe('levantamientoDe', () => {
   it('reconoce los tres básicos con sus variantes de barra', () => {
@@ -107,5 +107,17 @@ describe('enDirecto', () => {
     expect(de(176, 2)).toBe('tapado')
     expect(de(80, 2)).toBe('80°')
     expect(de(176, 40)).toBe('176°')
+  })
+})
+
+describe('tecnicaParaCliente', () => {
+  it('solo si el entrenador lo activó y el ejercicio es uno de los tres que se saben medir', () => {
+    expect(tecnicaParaCliente({ tecnicaCliente: true }, 'Press banca')).toBe(true)
+    expect(tecnicaParaCliente({ tecnicaCliente: true }, 'Sentadilla trasera')).toBe(true)
+    expect(tecnicaParaCliente({ tecnicaCliente: true }, 'Press inclinado con mancuernas')).toBe(false)
+    expect(tecnicaParaCliente({ tecnicaCliente: true }, 'Curl de bíceps')).toBe(false)
+    expect(tecnicaParaCliente({ tecnicaCliente: false }, 'Press banca')).toBe(false)
+    expect(tecnicaParaCliente({}, 'Press banca')).toBe(false)
+    expect(tecnicaParaCliente(null, 'Press banca')).toBe(false)
   })
 })
