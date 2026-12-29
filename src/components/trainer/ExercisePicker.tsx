@@ -7,6 +7,7 @@ import { useLibraryMuscleMap } from './progreso-tab/helpers'
 import { usePainWarning } from '../../lib/painWarning'
 import { rankByQuery } from '../../lib/exerciseSearch'
 import { porRelevancia } from '../../lib/exerciseLibrary'
+import { MiniaturaBiblioteca } from './exercises/MiniaturaBiblioteca'
 
 function getYTId(url: string) {
   const m = url.match(/(?:youtu\.be\/|v=|embed\/)([a-zA-Z0-9_-]{11})/)
@@ -224,19 +225,14 @@ export function ExercisePicker({ library, onSelect, onClose, clientEspecialidad,
           <div className="flex-1 overflow-y-auto space-y-1 min-h-0">
             {visible.map(ex => {
               const isSelected = selected?.id === ex.id
-              const mainEsp = ex.especialidades?.[0]
-              const color = mainEsp ? ESP_COLORS[mainEsp] : null
               const painWarning = getPainWarning(ex.name)
               return (
                 <button key={ex.id} onClick={() => handleSelect(ex)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all ${
                     isSelected ? 'bg-accent/10 border border-accent/30' : 'hover:bg-bg-alt border border-transparent'
                   }`}>
-                  <div className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs flex-shrink-0 ${
-                    color ? `${color.bg} ${color.text}` : 'bg-bg-alt text-muted'
-                  }`}>
-                    {mainEsp ? ESPECIALIDADES.find(e => e.value === mainEsp)?.emoji : '🌐'}
-                  </div>
+                  {/* La especialidad ya sale en las etiquetas de debajo: aquí ayuda más reconocer el ejercicio */}
+                  <MiniaturaBiblioteca ex={ex} />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <p className="text-sm font-medium truncate">{ex.name}</p>

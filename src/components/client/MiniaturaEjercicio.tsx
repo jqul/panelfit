@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Dumbbell, ExternalLink, Play } from 'lucide-react'
 import { Exercise } from '../../types'
 import { useIdImagen } from '../shared/ImagenEjercicio'
-import { urlsImagen } from '../../lib/imagenesEjercicio'
+import { esManiqui, urlsImagen } from '../../lib/imagenesEjercicio'
 import { etiquetaVideo, portadaYoutube, videosDeEjercicio, type VideoEjercicio } from '../../lib/medioEjercicio'
 import { useVideoEjercicio } from './useVideoEjercicio'
 
 const TAMANOS = { sm: 'w-10 h-10', md: 'w-12 h-8', lg: 'w-20 h-14' } as const
+// El maniquí es una imagen cuadrada: en un marco apaisado se le cortarían la cabeza y los pies
+const TAMANOS_MANIQUI = { sm: 'w-10 h-10', md: 'w-12 h-12', lg: 'w-20 h-20' } as const
 
-/** Qué se enseña como portada: el fotograma del vídeo del entrenador si lo hay; si no, la foto orientativa; si no, nada. */
+/** Qué se enseña como portada: el fotograma del vídeo del entrenador si lo hay; si no, el maniquí o la foto orientativa; si no, nada. */
 function usePortada(ex: Pick<Exercise, 'name' | 'videoUrl' | 'videoUrls'>) {
   const videos = videosDeEjercicio(ex)
   const yt = videos.find((v): v is Extract<VideoEjercicio, { tipo: 'youtube' }> => v.tipo === 'youtube')
@@ -17,12 +19,12 @@ function usePortada(ex: Pick<Exercise, 'name' | 'videoUrl' | 'videoUrls'>) {
   const foto = idFoto && !rotas.includes(urlsImagen(idFoto)[0]) ? urlsImagen(idFoto)[0] : null
   const romper = (src: string) => setRotas(r => (r.includes(src) ? r : [...r, src]))
   const fotograma = yt ? portadaYoutube(yt.id) : null
-  return { videos, foto, portada: fotograma && !rotas.includes(fotograma) ? fotograma : foto, romper }
+  return { videos, foto, portada: fotograma && !rotas.includes(fotograma) ? fotograma : foto, maniqui: !!foto && esManiqui(idFoto!), romper }
 }
 
 /**
  * Miniatura de un ejercicio para el cliente. Orden de preferencia: vídeo del entrenador (su fotograma de YouTube, o la foto con
- * el botón de play si es un fichero propio) > foto orientativa > pictograma (solo si se pide). Con vídeo, al tocarla se
+ * el botón de play si es un fichero propio) > maniquí o foto orientativa > pictograma (solo si se pide). Con vídeo, al tocarla se
  * reproduce; sin vídeo es solo una imagen (o abre `alTocar`, si se da). Sin nada que enseñar no ocupa sitio.
  */
 export function MiniaturaEjercicio({ ex, tam = 'sm', pictograma = false, alTocar, etiquetaAlTocar, className = '' }: {
@@ -33,7 +35,7 @@ export function MiniaturaEjercicio({ ex, tam = 'sm', pictograma = false, alTocar
   etiquetaAlTocar?: string
   className?: string
 }) {
-  const { videos, foto, portada, romper } = usePortada(ex)
+  const { videos, foto, portada, maniqui, romper } = usePortada(ex)
   const { abrir, modal } = useVideoEjercicio()
   const principal = videos[0]
 
@@ -42,7 +44,7 @@ export function MiniaturaEjercicio({ ex, tam = 'sm', pictograma = false, alTocar
   const imagen = portada
     ? <img src={portada} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => romper(portada)} className="absolute inset-0 w-full h-full object-cover" />
     : <span className="absolute inset-0 flex items-center justify-center text-muted"><Dumbbell className="w-4 h-4" /></span>
-  const marco = `relative block flex-shrink-0 rounded-lg overflow-hidden bg-bg-alt ${TAMANOS[tam]} ${className}`
+  const marco = `relative block flex-shrink-0 rounded-lg overflow-hidden bg-bg-alt ${(maniqui && !principal ? TAMANOS_MANIQUI : TAMANOS)[tam]} ${className}`
   const contenido = (
     <>
       {imagen}

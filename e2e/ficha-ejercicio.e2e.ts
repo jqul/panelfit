@@ -4,12 +4,6 @@ import { entrarComoCliente } from './support/flows'
 
 test('al tocar el nombre del ejercicio se abre su ficha: cómo se hace e historial', async ({ page, fake }) => {
   seedWorld(fake, { clientHasAccount: true, clientConsented: true })
-  // Las fotos vienen de una CDN pública: en la prueba se sirve un PNG de 1x1 y se anota qué se pidió
-  const pedidas: string[] = []
-  await page.route('https://cdn.jsdelivr.net/**', route => {
-    pedidas.push(route.request().url())
-    return route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==', 'base64') })
-  })
   fake.seed('exercise_library', { id: 'lib-1', trainer_id: ids.trainer, name: 'Press banca', category: 'Pecho', description: 'Escápulas juntas y la barra baja hasta el pecho.', deleted_at: null })
   const sets = (...s: [string, string][]) => Object.fromEntries(s.map(([weight, reps], i) => [i, { weight, reps }]))
   fake.seed('registros', { clientId: ids.client, updatedAt: 1, logs: {
@@ -28,10 +22,14 @@ test('al tocar el nombre del ejercicio se abre su ficha: cómo se hace e histori
   await expect(ficha.getByText('Pecho', { exact: true })).toBeVisible()
   await expect(ficha.getByText(/Escápulas juntas/)).toBeVisible()
   await expect(ficha.getByRole('img', { name: 'Músculos trabajados: Pecho' })).toBeVisible()
-  // Foto del ejercicio (inicio y final), de una versión fijada de free-exercise-db
-  await expect(ficha.getByRole('img', { name: 'Press banca: posición inicial' })).toBeVisible()
-  await expect(ficha.getByRole('img', { name: 'Press banca: posición final' })).toBeVisible()
-  expect(pedidas.some(u => /free-exercise-db@[0-9a-f]{40}\/exercises\/Barbell_Bench_Press_-_Medium_Grip\/0\.jpg$/.test(u))).toBe(true)
+  // El maniquí haciendo el ejercicio, que carga de verdad (se sirve desde la propia app) y se puede parar
+  const maniqui = ficha.getByRole('img', { name: 'Press banca: cómo se hace' })
+  await expect(maniqui).toHaveAttribute('src', /^\/ejercicios\/[a-z0-9-]+-anim\.webp$/)
+  await expect.poll(() => maniqui.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(100)
+  await ficha.getByRole('button', { name: 'Pausar el movimiento' }).click()
+  await expect(maniqui).not.toHaveAttribute('src', /-anim\.webp$/)
+  await ficha.getByRole('button', { name: 'Ver el movimiento' }).click()
+  await expect(maniqui).toHaveAttribute('src', /-anim\.webp$/)
 
   await ficha.getByRole('tab', { name: 'Historial' }).click()
   await expect(ficha.getByRole('img', { name: 'Evolución del 1RM estimado de Press banca' })).toBeVisible()

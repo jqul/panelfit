@@ -38,15 +38,15 @@ test('la biblioteca y la ficha del entrenador no piden nada a MoveKit, aunque el
   await page.getByRole('combobox', { name: 'Buscar' }).fill('ir a ejercicios')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Ejercicios', level: 2 })).toBeVisible()
-  // La miniatura es la foto de siempre (free-exercise-db), no la de MoveKit
+  // La miniatura es nuestro maniquí, no la de MoveKit
   await expect(page.getByRole('button', { name: 'Editar Peso muerto rumano' }).locator('img'))
-    .toHaveAttribute('src', /free-exercise-db@[0-9a-f]{40}\/exercises\/Romanian_Deadlift\/0\.jpg$/)
+    .toHaveAttribute('src', /^\/ejercicios\/[a-z0-9-]+\.webp$/)
   await page.getByRole('button', { name: 'Editar Peso muerto rumano' }).click()
-  await expect(page.getByRole('img', { name: 'Peso muerto rumano: posición inicial' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Peso muerto rumano: cómo se hace' })).toBeVisible()
   expect(pedidas).toEqual([])
 })
 
-test('la ficha del ejercicio del cliente usa las fotos y no pide nada a MoveKit, aunque el perfil conserve la clave antigua', async ({ page, fake }) => {
+test('la ficha del ejercicio del cliente usa el maniquí y no pide nada a MoveKit, aunque el perfil conserve la clave antigua', async ({ page, fake }) => {
   seedWorld(fake, { clientHasAccount: true, clientConsented: true })
   const e = fake.rows('entrenadores').find(r => r.uid === ids.trainer)!
   e.profile = { ...(e.profile as object), movekit: { entrenador: true, clientes: [ids.client] } }
@@ -56,7 +56,7 @@ test('la ficha del ejercicio del cliente usa las fotos y no pide nada a MoveKit,
   await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
   await page.getByRole('button', { name: 'Ficha de Press banca' }).click()
   const ficha = page.getByRole('dialog', { name: 'Press banca' })
-  await expect(ficha.getByRole('img', { name: 'Press banca: posición inicial' })).toBeVisible()
+  await expect(ficha.getByRole('img', { name: 'Press banca: cómo se hace' })).toBeVisible()
   await expect(ficha.locator('video')).toHaveCount(0)
   expect(pedidas).toEqual([])
 })

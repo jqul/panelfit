@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { claveNombre, construirIndice, buscarIdImagen, urlsImagen, VERSION_IMAGENES } from './imagenesEjercicio'
+import { readdirSync } from 'node:fs'
+import { claveNombre, construirIndice, construirIndiceConManiquies, buscarIdImagen, esManiqui, urlsImagen, VERSION_IMAGENES } from './imagenesEjercicio'
+import { MANIQUI_POR_FOTO, MANIQUI_POR_NOMBRE } from './maniquiesEjercicioMapa'
 import { IMAGENES_POR_ID } from './imagenesEjercicioMapa'
 
 const indice = construirIndice(IMAGENES_POR_ID)
@@ -75,5 +77,40 @@ describe('tabla de cruces', () => {
   })
   it('los ids tienen el formato de carpeta de free-exercise-db', () => {
     for (const id of Object.keys(IMAGENES_POR_ID)) expect(id).toMatch(/^[A-Za-z0-9_\-()]+$/)
+  })
+})
+
+describe('maniquíes', () => {
+  const conManiquies = construirIndiceConManiquies(IMAGENES_POR_ID, MANIQUI_POR_FOTO, MANIQUI_POR_NOMBRE)
+  const buscar = (n: string) => buscarIdImagen(n, conManiquies)
+  const usados = new Set([...Object.values(MANIQUI_POR_FOTO), ...Object.values(MANIQUI_POR_NOMBRE)].filter((x): x is string => !!x))
+
+  it('el maniquí va por delante de la foto, también con los calificativos de los planes', () => {
+    expect(esManiqui(buscar('Press banca')!)).toBe(true)
+    expect(buscar('Press banca pesado')).toBe(buscar('Press banca'))
+    expect(urlsImagen(buscar('Press banca')!)[0]).toMatch(/^\/ejercicios\/[a-z0-9-]+\.webp$/)
+    expect(urlsImagen(buscar('Press banca')!)[1]).toMatch(/^\/ejercicios\/[a-z0-9-]+-anim\.webp$/)
+  })
+  it('sin maniquí queda la foto, y sin ninguna de las dos, nada', () => {
+    expect(buscar('Peso muerto déficit')).toBe('Deficit_Deadlift')
+    expect(buscar('Sentadilla con mochila')).toBeNull()
+  })
+  it('ningún nombre con foto se queda sin imagen por añadir los maniquíes', () => {
+    for (const nombre of indice.keys()) expect(conManiquies.has(nombre), nombre).toBe(true)
+  })
+  it('un null explícito conserva la foto en vez de heredar el maniquí de su grupo', () => {
+    const i = construirIndiceConManiquies({ Foto: ['a', 'b'] }, { Foto: 'x' }, { b: null })
+    expect([i.get('a'), i.get('b')]).toEqual(['maniqui:x', 'Foto'])
+  })
+  it('las claves están normalizadas y las fotos de la tabla existen', () => {
+    for (const n of Object.keys(MANIQUI_POR_NOMBRE)) expect(claveNombre(n)).toBe(n)
+    for (const f of Object.keys(MANIQUI_POR_FOTO)) expect(IMAGENES_POR_ID).toHaveProperty([f])
+  })
+  it('cada maniquí tiene sus dos ficheros, no sobra ninguno y van con su licencia', () => {
+    const esperados = [...usados].flatMap(id => [`${id}.webp`, `${id}-anim.webp`]).concat('LICENCIAS.txt').sort()
+    expect(readdirSync('public/ejercicios').sort()).toEqual(esperados)
+  })
+  it('no se cuelan los cuatro descartados por su técnica', () => {
+    for (const id of ['barbell-hack-squat', 'band-squat', 'sumo-deadlift', 'deficit-deadlift']) expect(usados.has(id)).toBe(false)
   })
 })

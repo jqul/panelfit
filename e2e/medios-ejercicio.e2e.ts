@@ -145,10 +145,11 @@ test('en la ficha el vídeo va primero y Escape cierra solo el vídeo, no la fic
   const ficha = page.getByRole('dialog', { name: 'Remo con barra' })
   const tarjeta = ficha.getByRole('button', { name: 'Ver vídeo de Remo con barra' })
   await expect(tarjeta).toBeVisible()
-  // El vídeo del entrenador está por encima de las fotos orientativas
+  // El vídeo del entrenador está por encima de la imagen orientativa
   const yVideo = (await tarjeta.boundingBox())!.y
-  const foto = ficha.getByRole('img', { name: /posición inicial/ })
-  if (await foto.count()) expect((await foto.boundingBox())!.y).toBeGreaterThan(yVideo)
+  const foto = ficha.getByRole('img', { name: /cómo se hace/ })
+  await expect(foto).toBeVisible()
+  expect((await foto.boundingBox())!.y).toBeGreaterThan(yVideo)
 
   await tarjeta.click()
   const video = page.getByRole('dialog').filter({ has: page.locator('iframe') })
@@ -173,13 +174,13 @@ test('en el entreno en foco sale la miniatura del ejercicio y abre su vídeo', a
   await expect(page.getByRole('dialog', { name: 'Press banca' }).locator('video')).toBeVisible()
 })
 
-test('sin vídeo del entrenador, el entreno en foco enseña la foto orientativa y al tocarla abre la ficha', async ({ page, fake }) => {
+test('sin vídeo del entrenador, el entreno en foco enseña el maniquí y al tocarla abre la ficha', async ({ page, fake }) => {
   seedWorld(fake, { clientHasAccount: true, clientConsented: true })
   await preparar(page)
   await entrarComoCliente(page)
   await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
   const miniatura = page.getByRole('button', { name: 'Ver cómo se hace Press banca' })
-  await expect(miniatura.locator('img')).toHaveAttribute('src', /free-exercise-db@[0-9a-f]{40}\/exercises\/Barbell_Bench_Press_-_Medium_Grip\/0\.jpg$/)
+  await expect(miniatura.locator('img')).toHaveAttribute('src', /^\/ejercicios\/[a-z0-9-]+\.webp$/)
   // No es un vídeo: sin botón de vídeo
   await expect(page.getByRole('button', { name: /Ver vídeo de/ })).toHaveCount(0)
   await miniatura.click()
