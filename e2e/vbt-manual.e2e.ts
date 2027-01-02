@@ -63,7 +63,10 @@ test('la velocidad guardada sobrevive a recargar y se vuelve a ver al reabrir el
 
   await page.reload()
   await page.getByRole('button', { name: /Empezar entrenamiento|Continuar/ }).first().click()
-  await expect(page.getByLabel('Velocidad (m/s)')).toHaveValue('0,61')
+  // Al reabrir, la serie 1 sigue hecha (cada serie guarda su marca) y el foco sigue por la siguiente: la velocidad de la 1 se ve en la lista
+  await page.getByRole('button', { name: 'Ver todos los ejercicios en lista' }).click()
+  await expect(page.getByRole('button', { name: 'Marcar serie 1 como no hecha' }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /0,61 m\/s|0\.61 m\/s/ }).first()).toBeVisible()
   expect(serie0(fake)?.velocity).toBe(0.61)
 })
 

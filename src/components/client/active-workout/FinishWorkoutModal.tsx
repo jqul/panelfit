@@ -5,7 +5,7 @@ import { REACTION_EMOJIS, MOLESTIA_EMOJI } from './utils'
 import { escalaEsfuerzo, valorEnEscala } from '../../../lib/escalaEsfuerzo'
 
 interface IncompleteExercise { name: string; done: number; total: number }
-interface NewRecord { name: string; best: number }
+interface NewRecord { name: string; best: number; reps?: number }
 
 interface Props {
   dayTitle: string
@@ -100,7 +100,7 @@ export function FinishWorkoutModal({
               <div key={i} className="flex items-center gap-2">
                 <Trophy className="w-3.5 h-3.5 text-warn flex-shrink-0" />
                 <p className="text-sm flex-1 truncate"><span className="font-semibold">{r.name}</span></p>
-                <p className="text-sm font-bold text-warn">{kg(r.best)}kg</p>
+                <p className="text-sm font-bold text-warn">{kg(r.best)}kg{r.reps ? ` × ${r.reps}` : ''}</p>
               </div>
             ))}
           </div>

@@ -12,6 +12,7 @@ describe('avisoFinSesion', () => {
     expect(avisoFinSesion({ nombre: 'Ana', dia: 'Día A', completa: true, records: r })!.cuerpo).toBe('E1 10 kg · E2 20 kg · E3 30 kg y 2 más')
   })
   it('sin récords: sesión completada con el nombre, o nada si no la terminó entera', () => {
+    expect(avisoFinSesion({ nombre: 'Ana', dia: 'Día A', completa: true, records: [{ name: 'Sentadilla', best: 120, reps: 5 }, { name: 'Remo', best: 60 }] })!.cuerpo).toBe('Sentadilla 120 kg × 5 · Remo 60 kg')
     expect(avisoFinSesion({ nombre: 'Ana', dia: 'Día A', completa: true, records: [] })).toEqual({ titulo: 'Sesión completada 💪', cuerpo: 'Ana: Día A terminado' })
     expect(avisoFinSesion({ dia: 'Día A', completa: true, records: [] })!.cuerpo).toBe('Tu cliente: Día A terminado')
     expect(avisoFinSesion({ nombre: 'Ana', dia: 'Día A', completa: false, records: [] })).toBeNull()
