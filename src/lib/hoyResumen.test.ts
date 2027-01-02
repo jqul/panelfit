@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { semanaResumen, fraseSemana, fraseRacha, fraseAdherencia, tendenciaFuerza, nombreDePila, nombreParaMensaje, celebraciones, fraseRachaAlTerminar, semanasCompletasSeguidas } from './hoyResumen'
+import { semanaResumen, fraseSemana, fraseRacha, fraseAdherencia, tendenciaFuerza, nombreDePila, nombreParaMensaje, celebraciones, mensajeGuardado, fraseRachaAlTerminar, semanasCompletasSeguidas } from './hoyResumen'
 import type { TrainingLogs } from '../types'
 
 const ej = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `E${i}`, sets: '3x5', weight: '', isMain: false, comment: '' }))
@@ -118,5 +118,29 @@ describe('frases de las métricas', () => {
     expect(nombreParaMensaje({ name: ' Ana ' })).toBe('Ana')
     expect(nombreParaMensaje({ name: '', surname: 'Ruiz' })).toBe('')
     expect(nombreParaMensaje({})).toBe('')
+  })
+})
+
+describe('récord con repeticiones', () => {
+  it('el texto dice para cuántas repeticiones es el récord, si se sabe', () => {
+    expect(celebraciones({ records: [{ name: 'Sentadilla', best: 102.5, reps: 5 }], semanaCompleta: false, racha: 0 })[0].texto).toBe('Récord nuevo en Sentadilla: 102,5 kg × 5')
+  })
+})
+
+describe('mensajeGuardado', () => {
+  it('solo dice que el entrenador la verá cuando no queda nada por subir', () => {
+    expect(mensajeGuardado({ state: 'saved', pendingCount: 0 })).toEqual({ texto: 'Tu entrenador verá tu sesión.', pendiente: false })
+    expect(mensajeGuardado({ state: 'idle', pendingCount: 0 }).pendiente).toBe(false)
+    expect(mensajeGuardado(null).pendiente).toBe(false) // no se sabe: se queda el texto de siempre
+  })
+  it('subiendo, sin conexión o con cambios pendientes, no lo afirma', () => {
+    expect(mensajeGuardado({ state: 'saving', pendingCount: 1 })).toEqual({ texto: 'Subiendo tu sesión…', pendiente: true })
+    expect(mensajeGuardado({ state: 'offline', pendingCount: 2 }).texto).toContain('guardada en este dispositivo')
+    expect(mensajeGuardado({ state: 'idle', pendingCount: 1 }).pendiente).toBe(true)
+  })
+  it('un error sin copia local pendiente no dice que esté guardada', () => {
+    const e = mensajeGuardado({ state: 'error', pendingCount: 0 })
+    expect(e.pendiente).toBe(true)
+    expect(e.texto).not.toContain('guardada')
   })
 })

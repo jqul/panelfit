@@ -74,9 +74,9 @@ export function fraseRachaAlTerminar(dias: number): string | null {
 }
 
 /** Lo que se celebra al terminar una sesión, en orden de mayor a menor alegría: récords, semana cerrada, racha. */
-export function celebraciones(p: { records: { name: string; best: number }[]; semanaCompleta: boolean; racha: number; semanasSeguidas?: number }): Celebracion[] {
+export function celebraciones(p: { records: { name: string; best: number; reps?: number }[]; semanaCompleta: boolean; racha: number; semanasSeguidas?: number }): Celebracion[] {
   const out: Celebracion[] = []
-  if (p.records.length === 1) out.push({ icono: 'trofeo', texto: `Récord nuevo en ${p.records[0].name}: ${String(p.records[0].best).replace('.', ',')} kg` })
+  if (p.records.length === 1) out.push({ icono: 'trofeo', texto: `Récord nuevo en ${p.records[0].name}: ${String(p.records[0].best).replace('.', ',')} kg${p.records[0].reps ? ` × ${p.records[0].reps}` : ''}` })
   else if (p.records.length > 1) out.push({ icono: 'trofeo', texto: `${p.records.length} récords nuevos: ${p.records.slice(0, 2).map(r => r.name).join(' y ')}${p.records.length > 2 ? '…' : ''}` })
   if (p.semanaCompleta) out.push({ icono: 'semana', texto: (p.semanasSeguidas ?? 0) >= 2 ? `Semana completada: ${p.semanasSeguidas} semanas completas seguidas` : 'Semana completada. Buen trabajo.' })
   const racha = fraseRachaAlTerminar(p.racha)
@@ -90,4 +90,18 @@ export function semanasCompletasSeguidas(plan: Pick<TrainingPlan, 'weeks'>, logs
   let n = 0
   for (let w = completa(weekIdx) ? weekIdx : weekIdx - 1; w >= 0 && completa(w); w--) n++
   return n
+}
+
+/**
+ * Lo que se le dice al cliente al cerrar el entreno sobre el guardado. No afirma que el entrenador ya lo tiene si aún
+ * no se ha subido: `guardado` es el estado de sincronización de ClientView (null = no se sabe, p. ej. el panel del
+ * entrenador registrando por el cliente). `pendiente` pinta el aviso como algo por resolver.
+ */
+export function mensajeGuardado(g: { state: 'idle' | 'saving' | 'saved' | 'error' | 'offline'; pendingCount: number } | null): { texto: string; pendiente: boolean } {
+  const normal = { texto: 'Tu entrenador verá tu sesión.', pendiente: false }
+  if (!g) return normal
+  if (g.state === 'saving') return { texto: 'Subiendo tu sesión…', pendiente: true }
+  if (g.pendingCount > 0 || g.state === 'offline') return { texto: 'Tu sesión está guardada en este dispositivo. Tu entrenador la verá cuando se suba.', pendiente: true }
+  if (g.state === 'error') return { texto: 'No se ha podido subir tu sesión. Revisa la conexión y vuelve a intentarlo.', pendiente: true }
+  return normal
 }

@@ -135,6 +135,7 @@ export interface LogSet {
   distanceM?: number  // carrera: metros de la tirada (o alcanzados en el test)
   isTest?: boolean    // carrera: test de tiempo fijo (Cooper) — distanceM es el resultado
   tipo?: TipoSerie    // la marca el cliente: calentamiento (no cuenta para volumen), dropset o al fallo (lib/tipoSerie)
+  done?: boolean      // serie marcada como hecha. Se guarda true/false en cada serie al persistir el ejercicio; los registros antiguos no lo traen (lib/marcasSeries decide qué cuenta en ellos)
 }
 // sessionFinished: solo se usa en una entrada sintética con clave
 // `finished_${dayKey}` (sets vacío, done:false) que ActiveWorkout escribe al

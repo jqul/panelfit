@@ -9,12 +9,13 @@ import {
 import { DayPlan, TrainingPlan, TrainingLogs, LogSet, Sustitucion } from '../../types'
 import { CalculadoraDiscos } from './CalculadoraDiscos'
 import { supabase } from '../../lib/supabase'
-import { estimate1RM, parsePercentWeight, resolveWeightFromPercent, getVbtSuggestedWeightChange, getTargetRangeLabel, tracksVelocity } from '../../lib/strength'
+import { parsePercentWeight, resolveWeightFromPercent, getVbtSuggestedWeightChange, getTargetRangeLabel, tracksVelocity } from '../../lib/strength'
 import { perfilVbt, puntosCargaVelocidad } from '../../lib/vbt'
 import { etiquetaSerie, precargarBackoff, resumenSeries } from '../../lib/backoff'
 import { marcaDeReferencia, textoOrigen } from '../../lib/marcaRM'
 import { sendPush } from '../../lib/usePushNotifications'
 import { avisoFinSesion } from '../../lib/avisoEntrenador'
+import { ejercicioRealizado, historialEjercicios as historialDeMarcas, recordDeHoy, seriesDeHoy } from '../../lib/marcasSeries'
 import { compressVideo } from '../../lib/videoCompress'
 import { parseSet, NextSetInfo, MOLESTIA_EMOJI } from './active-workout/utils'
 import { MiniaturaEjercicio } from './MiniaturaEjercicio'
@@ -135,7 +136,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
         initial[ri][si] = {
           weight: log?.sets?.[si]?.weight || '',
           reps: log?.sets?.[si]?.reps || String(numReps),
-          done: log?.done || false,
+          done: log?.sets?.[si]?.done ?? (log?.done || false),
           rir: log?.sets?.[si]?.rir,
           velocity: log?.sets?.[si]?.velocity,
           timeSec: log?.sets?.[si]?.timeSec,
@@ -239,7 +240,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
   // Ficha del ejercicio (al tocar su nombre): técnica, lo hecho otras veces y alternativas
   const [fichaRi, setFichaRi] = useState<number | null>(null)
   const historialEjercicios = useMemo(() => fichaRi === null ? [] : historialPorEjercicio(logs, plan), [fichaRi, logs, plan])
-  const [prAlert, setPrAlert] = useState<{ name: string; oneRM: number; weight: number; reps: number; deltaKg: number | null } | null>(null)
+  const [prAlert, setPrAlert] = useState<{ name: string; weight: number; reps: number; antes: number } | null>(null)
   // «Deshacer» de la última serie marcada: solo se puede deshacer la última y el aviso se va solo a los 6 s. Guarda cómo
   // estaban la fila y el registro, y qué descanso y qué récord salieron de ese marcado para quitarlos al deshacer.
   const [deshacer, setDeshacer] = useState<(PuntoDeshacer<Record<number, SetState>, TrainingLogs[string]> & {
@@ -388,27 +389,6 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     onLogsChange({ ...currentLogs, [key]: { ...(currentLogs[key] || { sets: {}, done: false }), dolorEva } })
   }, [dayKey, onLogsChange])
 
-  // Mejor 1RM estimado histórico para un ejercicio, a partir de un snapshot de logs
-  // concreto (no del closure) — así sirve tanto para el render como para la
-  // detección de récord en caliente dentro de toggleSet, con datos siempre frescos.
-  const getBest1RMFromLogs = useCallback((exName: string, logsData: TrainingLogs) => {
-    let best = 0
-    plan.weeks.forEach((week, wi) => {
-      week.days.forEach((d, di) => {
-        d.exercises.forEach((planEx, ei) => {
-          if (planEx.name.toLowerCase() !== exName.toLowerCase()) return
-          const log = logsData[`ex_w${wi}_d${di}_r${ei}`]
-          if (!log?.dateDone) return
-          Object.values(log.sets || {}).forEach(s => {
-            const rm = estimate1RM(parseFloat(s.weight) || 0, parseFloat(s.reps) || 0)
-            if (rm > best) best = rm
-          })
-        })
-      })
-    })
-    return best
-  }, [plan])
-
   // Historial comparativo instantáneo: últimas sesiones de este ejercicio (por
   // nombre, en cualquier semana/día del plan, no solo el mismo slot) para
   // verlas sin salir de la sesión activa — un desplegable en el propio
@@ -524,7 +504,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     for (let i = 0; i < Math.max(numSets, Object.keys(updated[ri]).length); i++) {
       const st = updated[ri][i]
       setsData[i] = {
-        weight: st?.weight || '', reps: st?.reps || '',
+        weight: st?.weight || '', reps: st?.reps || '', done: !!st?.done,
         ...(st?.rir !== undefined ? { rir: st.rir } : {}), ...(st?.velocity !== undefined && !(i === si && !newDone) ? { velocity: st.velocity } : {}), // una serie desmarcada no deja su velocidad en el registro (alimentaría el perfil); en pantalla se conserva por si se vuelve a marcar
        
         ...(st?.timeSec !== undefined ? { timeSec: st.timeSec } : {}), ...(st?.distanceM !== undefined ? { distanceM: st.distanceM } : {}),
@@ -546,19 +526,17 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     }
     let pr: NonNullable<typeof prAlert> | null = null
 
-    // Detección de récord en tiempo real (1RM estimado) — solo al marcar
-    // la serie como hecha, no al desmarcarla.
+    // Récord en tiempo real, con la MISMA regla que el cierre, el aviso al entrenador y Progreso (lib/marcasSeries):
+    // más carga que nunca para esas mismas repeticiones en este ejercicio. Solo al marcar la serie, no al desmarcarla.
     if (!wasDone) {
-      const rm = estimate1RM(parseFloat(weight) || 0, parseInt(reps) || 0)
-      const prevBest = getBest1RMFromLogs(ex.name, logsRef.current)
-      if (rm > 0 && rm > prevBest) {
-        pr = {
-          name: ex.name,
-          oneRM: Math.round(rm * 10) / 10,
-          weight: parseFloat(weight) || 0,
-          reps: parseInt(reps) || 0,
-          deltaKg: prevBest > 0 ? Math.round((rm - prevBest) * 10) / 10 : null,
-        }
+      const realizado = ejercicioRealizado(ex, logAntes)
+      const historial = historialDeMarcas(logsRef.current, plan, k => k.startsWith(`ex_${dayKey}_r`))
+      const filaAntes = prev[ri] || {}
+      const antesDeEsta = recordDeHoy(realizado, seriesDeHoy(filaAntes), historial)
+      const conEsta = recordDeHoy(realizado, seriesDeHoy(updated[ri]), historial)
+      // Es el récord de esta serie (no de otra anterior de hoy ni un empate con ella)
+      if (conEsta && conEsta.best === (parseFloat(String(weight).replace(',', '.')) || 0) && conEsta.reps === (parseInt(reps) || 0) && (!antesDeEsta || conEsta.best > antesDeEsta.best)) {
+        pr = { name: realizado.nombre, weight: conEsta.best, reps: conEsta.reps, antes: conEsta.antes }
         setPrAlert(pr)
         setTimeout(() => setPrAlert(null), 3800)
       }
@@ -567,7 +545,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
     // Solo se ofrece deshacer al marcar; desmarcar ya es el gesto contrario
     setDeshecho(false)
     setDeshacer(newDone ? { id: ++marcados.current, ri, si, filaAntes: prev[ri], filaDespues: updated[ri], logAntes, logDespues, backoffAntes, timer, pr } : null)
-  }, [day, dayKey, onLogsChange, plan, getBest1RMFromLogs, getNextSetInfo])
+  }, [day, dayKey, onLogsChange, plan, getNextSetInfo])
 
   // Devuelve la serie recién marcada a como estaba: fila de series, registro guardado, bajadas del top set, descanso y
   // récord que salieron de ese marcado. Si en medio se tocó algo de ese ejercicio, no se deshace (el aviso ya se habrá ido).
@@ -614,27 +592,26 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
   // "_r1" también casaba con "_r10", "_r11"... y con el mismo ri en OTRO día del plan.
   const samePlaceInPlan = (ri: number) => mismoEjercicioEnOtrasSemanas(plan.weeks, weekIdx, dayIdx, ri)
 
-  const isNewRecord = (ri: number) => {
-    const currentBest = Math.max(0, ...Object.values(sets[ri] || {}).map(s => parseFloat(s.weight || '0')))
-    const key = `ex_${dayKey}_r${ri}`
-    const pattern = samePlaceInPlan(ri)
-    // Excluye la entrada de la sesión actual: se va escribiendo en vivo en `logs`
-    // a medida que se marcan series, y si no se excluye, el propio peso recién
-    // metido "compite contra sí mismo" e impide que se detecte el récord.
-    const allPrevBest = Object.entries(logs)
-      .filter(([k]) => pattern.test(k) && k !== key)
-      .flatMap(([, log]) => Object.values(log.sets || {}).map((s: any) => parseFloat(s.weight || '0')))
-    return currentBest > 0 && currentBest > Math.max(0, ...allPrevBest)
+  // Récord = más carga que nunca PARA ESAS MISMAS REPETICIONES en el ejercicio realmente hecho (sustituto incluido), solo
+  // con series marcadas y sin calentamiento, y solo si ya había historial con esas repeticiones: la primera vez que se
+  // registra algo no bate nada. Es la regla de lib/marcasSeries, la misma de Progreso y del aviso en vivo. Se excluye la
+  // sesión de hoy entera: se va escribiendo en `logs` al marcar y, si no, el peso recién metido competiría contra sí mismo.
+  const historialPrevio = useMemo(
+    () => historialDeMarcas(logs, plan, k => k.startsWith(`ex_${dayKey}_r`)),
+    [logs, plan, dayKey],
+  )
+  const recordDe = (ri: number) => {
+    const ex = day?.exercises?.[ri]
+    if (!ex || ex.kind === 'run' || ex.kind === 'libre') return null
+    return recordDeHoy(ejercicioRealizado(ex, logs[`ex_${dayKey}_r${ri}`]), seriesDeHoy(sets[ri]), historialPrevio)
   }
+  const isNewRecord = (ri: number) => recordDe(ri) !== null
 
-  // Récords batidos en esta sesión — para el resumen de fin de entreno
+  // Récords batidos en esta sesión — para el resumen de fin de entreno y el aviso al entrenador
   const newRecords = (day?.exercises || [])
-    .map((ex, ri) => ({
-      name: ex.name,
-      best: Math.max(0, ...Object.values(sets[ri] || {}).map(s => parseFloat(s.weight || '0'))),
-      isRecord: isNewRecord(ri),
-    }))
-    .filter(r => r.isRecord)
+    .map((_, ri) => recordDe(ri))
+    .filter((r): r is NonNullable<typeof r> => r !== null)
+    .map(r => ({ name: r.nombre, best: r.best, reps: r.reps }))
 
   const getPrevSets = (ri: number) => {
     const key = `ex_${dayKey}_r${ri}`
@@ -911,7 +888,7 @@ export function ActiveWorkout({ day: dayPlan, dayKey, plan, logs, onLogsChange, 
       <AvisoDeshacer deshecho={deshecho} onDeshacer={deshacerUltima}
         serie={deshacer && sigueVigente(deshacer, sets[deshacer.ri], logs[`ex_${dayKey}_r${deshacer.ri}`])
           ? { id: deshacer.id, nombre: day.exercises[deshacer.ri]?.name ?? 'ejercicio', numero: deshacer.si + 1 } : null} />
-      {prAlert && <PrAlert exerciseName={prAlert.name} oneRM={prAlert.oneRM} weight={prAlert.weight} reps={prAlert.reps} deltaKg={prAlert.deltaKg} />}
+      {prAlert && <PrAlert exerciseName={prAlert.name} weight={prAlert.weight} reps={prAlert.reps} antes={prAlert.antes} />}
 
       {view === 'foco' ? (
         <FocusWorkout

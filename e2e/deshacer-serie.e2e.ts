@@ -1,6 +1,7 @@
 import { test, expect as expectBase } from './support/test'
 import { seedWorld, ids } from './support/seed'
 import { entrarComoCliente } from './support/flows'
+import { conSemanaAnterior } from './support/historial'
 
 // «Deshacer» al marcar una serie: devuelve el estado completo (fila, registro guardado, bajadas del top set, descanso y
 // récord), solo vale para la última, se va solo y desaparece si se tocó algo de ese ejercicio en medio.
@@ -13,19 +14,19 @@ const conBackoff = (fake: Parameters<typeof seedWorld>[0]) => {
   plan.weeks[0].days[0].exercises[0] = { ...plan.weeks[0].days[0].exercises[0], name: 'Sentadilla', sets: '3x3', weight: '', rir: '1', backoff: { pct: 85, reps: '5' } }
 }
 
-/** Lo que hay guardado de la serie `n` (0 = primera) del primer ejercicio del plan de prueba */
-const serie = (fake: Parameters<typeof seedWorld>[0], n = 0) => {
+/** La entrada guardada del primer ejercicio de la sesión de HOY: si hay semanas anteriores sembradas, la de la última semana */
+const entradaDeHoy = (fake: Parameters<typeof seedWorld>[0]) => {
   const filas = fake.rows('registros').filter(r => r.clientId === ids.client)
-  for (const f of filas) for (const [k, v] of Object.entries((f.logs ?? {}) as Record<string, { sets?: Record<string, { velocity?: number; weight?: string }> }>)) if (k.endsWith('_r0')) return v.sets?.[String(n)]
-  return undefined
+  const claves = filas.flatMap(f => Object.entries((f.logs ?? {}) as Record<string, unknown>)).filter(([k]) => k.endsWith('_r0')).sort(([a], [b]) => a.localeCompare(b))
+  return claves[claves.length - 1]?.[1]
 }
 
+/** Lo que hay guardado de la serie `n` (0 = primera) del primer ejercicio del plan de prueba */
+const serie = (fake: Parameters<typeof seedWorld>[0], n = 0) =>
+  (entradaDeHoy(fake) as { sets?: Record<string, { velocity?: number; weight?: string }> } | undefined)?.sets?.[String(n)]
+
 /** La entrada guardada del primer ejercicio, entera */
-const entrada = (fake: Parameters<typeof seedWorld>[0]) => {
-  const filas = fake.rows('registros').filter(r => r.clientId === ids.client)
-  for (const f of filas) for (const [k, v] of Object.entries((f.logs ?? {}) as Record<string, unknown>)) if (k.endsWith('_r0')) return v
-  return undefined
-}
+const entrada = entradaDeHoy
 
 const deshacer = (page: Parameters<Parameters<typeof test>[2]>[0]['page']) => page.getByRole('button', { name: /^Deshacer la serie/ })
 
@@ -64,6 +65,7 @@ test('lista: deshacer el top set devuelve todo: la serie, las bajadas precargada
 
 test('foco: deshacer conserva lo escrito y la velocidad en pantalla, no deja nada guardado y se puede volver a marcar', async ({ page, fake }) => {
   seedWorld(fake, { clientHasAccount: true, clientConsented: true })
+  conSemanaAnterior(fake, { 0: [['60', '5'], ['60', '5'], ['60', '5']] }) // sin historial no hay récord que enseñar
   await entrarComoCliente(page)
   await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
   const vel = page.getByLabel('Velocidad (m/s)')

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Trophy, Flame, CalendarCheck, Bell, Share2 } from 'lucide-react'
-import { celebraciones } from '../../../lib/hoyResumen'
+import { celebraciones, mensajeGuardado } from '../../../lib/hoyResumen'
+import { useSyncStatus } from '../client-view/SyncStatus'
 import { usePushNotifications } from '../../../lib/usePushNotifications'
 
 const AVISOS_KEY = 'pf_avisos_pedidos'
@@ -12,7 +13,7 @@ interface Props {
   clientName?: string
   elapsedLabel: string
   totalVolume: number
-  newRecords: { name: string; best: number }[]
+  newRecords: { name: string; best: number; reps?: number }[]
   streak: number
   /** La sesión cierra la semana del plan (todas las previstas hechas). */
   semanaCompleta: boolean
@@ -28,6 +29,9 @@ interface Props {
 // Lo último que ve el cliente: la sesión ya está guardada, esto es el cierre.
 export function FinishedScreen({ title, trainerMode, clientName, elapsedLabel, totalVolume, newRecords, streak, semanaCompleta, semanasSeguidas, clientId, onContinue, onShare }: Props) {
   const fiestas = celebraciones({ records: newRecords, semanaCompleta, racha: streak, semanasSeguidas })
+  // Mientras no esté subida, no se dice que el entrenador la ve (el estado cambia solo cuando termina de subir)
+  const sync = useSyncStatus()
+  const guardado = mensajeGuardado(sync)
   // Pedir permiso al terminar el entreno, no al abrir la app: es cuando el aviso tiene sentido. Una sola vez.
   const push = usePushNotifications({ clientId })
   const [pedido, setPedido] = useState(yaPedido)
@@ -39,8 +43,8 @@ export function FinishedScreen({ title, trainerMode, clientName, elapsedLabel, t
         <Check className="w-10 h-10" />
       </div>
       <h2 className="font-serif font-bold text-3xl">{trainerMode ? 'Sesión guardada' : '¡Buen trabajo!'}</h2>
-      <p className="text-muted mt-2 max-w-xs">
-        {trainerMode ? `La sesión de ${clientName || 'tu cliente'} (${title}) ya está registrada.` : 'Tu entrenador verá tu sesión.'}
+      <p role="status" className={`mt-2 max-w-xs ${!trainerMode && guardado.pendiente ? 'text-warn font-semibold' : 'text-muted'}`}>
+        {trainerMode ? `La sesión de ${clientName || 'tu cliente'} (${title}) ya está registrada.` : guardado.texto}
       </p>
 
       <div className="mt-8 grid grid-cols-2 gap-3 w-full max-w-xs">
